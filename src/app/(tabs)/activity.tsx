@@ -46,6 +46,8 @@ export default function ActivityScreen() {
     removeHistoryItem,
     resolveMediaItem,
     refreshTracking,
+    spoilerFreeMode,
+    toggleSpoilerFreeMode,
   } = useTracking();
   const [activeSegment, setActiveSegment] = useState<'history' | 'stats' | 'settings'>('history');
   const [notificationsActive, setNotificationsActive] = useState(true);
@@ -310,7 +312,7 @@ export default function ActivityScreen() {
                   <Text style={[styles.metricVal, activeSegment === 'history' && { color: colors.accent }]}>
                     {logCount}
                   </Text>
-                  <Text style={styles.metricLbl}>LOGBOOK</Text>
+                  <Text style={styles.metricLbl}>DIARY</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -358,7 +360,7 @@ export default function ActivityScreen() {
                   <Text style={[styles.metricVal, activeSegment === 'history' && { color: colors.accent }]}>
                     {logCount}
                   </Text>
-                  <Text style={styles.metricLbl}>LOGBOOK</Text>
+                  <Text style={styles.metricLbl}>DIARY</Text>
                 </TouchableOpacity>
               </View>
 
@@ -430,9 +432,9 @@ export default function ActivityScreen() {
           >
             {history.length > 0 && (
               <View style={styles.logSubHeader}>
-                <Text style={styles.logSubHeaderText}>ACTIVITY LOGBOOK</Text>
+                <Text style={styles.logSubHeaderText}>Watch Diary</Text>
                 <TouchableOpacity onPress={handleClearHistory} activeOpacity={0.7}>
-                  <Text style={styles.clearLogsLink}>CLEAR LOGS</Text>
+                  <Text style={styles.clearLogsLink}>Clear</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -750,6 +752,38 @@ export default function ActivityScreen() {
                   <View style={[styles.toggleDot, autoSyncActive && styles.toggleDotActive]} />
                   <Text style={[styles.toggleText, autoSyncActive && styles.toggleTextActive]}>
                     {autoSyncActive ? 'ACTIVE' : 'OFF'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Spoiler-Free Mode Card */}
+            <View style={styles.settingsCard}>
+              <View style={styles.settingsHeaderRow}>
+                <View style={styles.settingsHeaderIconBox}>
+                  <Ionicons name="eye-off-outline" size={16} color={colors.accent} />
+                </View>
+                <View style={{ flex: 1, marginLeft: 10 }}>
+                  <Text style={styles.settingsCardTitle}>Spoiler-Free Mode</Text>
+                  <Text style={styles.settingsCardDesc}>
+                    Hide episode titles, thumbnails, and descriptions for episodes you haven&apos;t watched yet.
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.settingActionRow}>
+                <Text style={styles.settingStatusLabel}>HIDE UNWATCHED SPOILERS</Text>
+                <TouchableOpacity
+                  style={[styles.toggleBtn, spoilerFreeMode && styles.toggleBtnActive]}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    toggleSpoilerFreeMode();
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <View style={[styles.toggleDot, spoilerFreeMode && styles.toggleDotActive]} />
+                  <Text style={[styles.toggleText, spoilerFreeMode && styles.toggleTextActive]}>
+                    {spoilerFreeMode ? 'ON' : 'OFF'}
                   </Text>
                 </TouchableOpacity>
               </View>

@@ -36,7 +36,7 @@ interface ContinueWatchingShelfProps {
 export const ContinueWatchingShelf: React.FC<ContinueWatchingShelfProps> = memo(({
   items,
 }) => {
-  const { tracking, getShowProgress, toggleEpisodeWatched, setWatchStatus } = useTracking();
+  const { tracking, getShowProgress, toggleEpisodeWatched, setWatchStatus, spoilerFreeMode } = useTracking();
 
   // Strictly filter out any completed films or 100% completed series
   const ongoingItems = useMemo(() => {
@@ -90,7 +90,7 @@ export const ContinueWatchingShelf: React.FC<ContinueWatchingShelfProps> = memo(
           allowFontScaling={true}
           maxFontSizeMultiplier={1.25}
         >
-          CONTINUE WATCHING
+          Continue Watching
         </Text>
         <Text
           style={styles.countText}
@@ -121,7 +121,7 @@ export const ContinueWatchingShelf: React.FC<ContinueWatchingShelfProps> = memo(
             ? item.backdropPath.replace(/\/t\/p\/(w\d+|original)\//, '/t/p/w500/')
             : item.posterPath;
 
-          const displayedThumbnail = (!isMovie && epData?.stillPath)
+          const displayedThumbnail = (!isMovie && !spoilerFreeMode && epData?.stillPath)
             ? epData.stillPath
             : defaultBackdrop;
 
@@ -215,7 +215,7 @@ export const ContinueWatchingShelf: React.FC<ContinueWatchingShelfProps> = memo(
                   >
                     {isMovie
                       ? item.title
-                      : `S${currentSeason} · E${nextEp}${epData?.title ? ` / ${epData.title}` : ''}`}
+                      : `S${currentSeason} · E${nextEp}${!spoilerFreeMode && epData?.title ? ` · ${epData.title}` : ''}`}
                   </Text>
                   <Text
                     style={styles.episodeTitle}
@@ -245,7 +245,7 @@ export const ContinueWatchingShelf: React.FC<ContinueWatchingShelfProps> = memo(
                     allowFontScaling={true}
                     maxFontSizeMultiplier={1.2}
                   >
-                    {isMovie ? 'LOG' : `LOG E${nextEp}`}
+                    {isMovie ? 'Done' : '+1 Ep'}
                   </Text>
                 </TouchableOpacity>
               </View>

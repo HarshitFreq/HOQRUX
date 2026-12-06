@@ -38,7 +38,7 @@ type RadarSegment = 'my' | 'week' | 'today' | 'upcoming';
 export default function ReleaseRadarScreen() {
   const { width: windowWidth } = useWindowDimensions();
   const isDesktop = Platform.OS === 'web' && windowWidth >= 768;
-  const { tracking, resolveMediaItem, setWatchStatus, toggleReminder } = useTracking();
+  const { tracking, resolveMediaItem, setWatchStatus, toggleReminder, spoilerFreeMode } = useTracking();
   const [activeSegment, setActiveSegment] = useState<RadarSegment>('my');
   const [radarData, setRadarData] = useState<ReleaseRadarData | null>(null);
   const [scheduledAlertIds, setScheduledAlertIds] = useState<Set<string>>(new Set());
@@ -483,7 +483,7 @@ export default function ReleaseRadarScreen() {
                     <Text style={styles.episodeDesignation} numberOfLines={1}>
                       S{ep.seasonNumber < 10 ? `0${ep.seasonNumber}` : ep.seasonNumber} • E
                       {ep.episodeNumber < 10 ? `0${ep.episodeNumber}` : ep.episodeNumber}
-                      {ep.episodeTitle ? ` "${ep.episodeTitle}"` : ''}
+                      {!spoilerFreeMode && ep.episodeTitle ? ` "${ep.episodeTitle}"` : ''}
                     </Text>
 
                     {/* Air Date & Quick Track Action */}

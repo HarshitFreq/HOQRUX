@@ -86,6 +86,10 @@ export const genreCatalogueService = {
     sort?: GenreSort;
     page?: number;
     forceRefresh?: boolean;
+    watchProviderId?: number;
+    decade?: string;
+    runtimeFilter?: 'short' | 'medium' | 'long';
+    minRating?: number;
   }): Promise<MediaItem[]> {
     const {
       genreId,
@@ -93,9 +97,14 @@ export const genreCatalogueService = {
       sort = 'popularity.desc',
       page = 1,
       forceRefresh = false,
+      watchProviderId,
+      decade,
+      runtimeFilter,
+      minRating,
     } = options;
 
-    const cacheKey = `@hoqrux_genre_cat_${genreId.toUpperCase()}_${format}_${sort}_p${page}`;
+    const filterSuffix = `${watchProviderId || 'any'}_${decade || 'any'}_${runtimeFilter || 'any'}_${minRating || 0}`;
+    const cacheKey = `@hoqrux_genre_cat_${genreId.toUpperCase()}_${format}_${sort}_p${page}_${filterSuffix}`;
 
     // 1. In-memory check (0ms)
     if (!forceRefresh) {
@@ -127,6 +136,10 @@ export const genreCatalogueService = {
           type: format,
           page,
           sortBy: sort,
+          watchProviderId,
+          decade,
+          runtimeFilter,
+          minRating,
         });
       } else {
         items = await tmdbService.discoverMedia({
@@ -134,6 +147,10 @@ export const genreCatalogueService = {
           genre: genreId.toUpperCase(),
           page,
           sortBy: sort,
+          watchProviderId,
+          decade,
+          runtimeFilter,
+          minRating,
         });
       }
 

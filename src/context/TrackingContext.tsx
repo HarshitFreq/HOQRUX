@@ -7,7 +7,7 @@ import {
   WatchStatus,
   UserStats,
 } from '../services/types';
-import { DEFAULT_SYSTEM_WATCHLISTS } from '../services/storage';
+import { DEFAULT_SYSTEM_WATCHLISTS, storageService } from '../services/storage';
 import { databaseService, toLightweightMediaItem } from '../services/database';
 import { useAuth } from './AuthContext';
 import { INITIAL_MEDIA_ITEMS } from '../services/mockData';
@@ -53,6 +53,8 @@ interface TrackingContextType {
   toggleFavorite: (titleId: string) => Promise<void>;
   toggleReminder: (titleId: string) => Promise<void>;
   incrementRewatch: (titleId: string) => Promise<void>;
+  spoilerFreeMode: boolean;
+  toggleSpoilerFreeMode: () => Promise<void>;
   
   // Watchlist Management
   createWatchlist: (name: string, description: string, accentColor?: string) => Promise<Watchlist>;
@@ -117,6 +119,17 @@ export const TrackingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [history, setHistory] = useState<ViewingHistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [mediaCache, setMediaCache] = useState<Record<string, MediaItem>>({});
+  const [spoilerFreeMode, setSpoilerFreeMode] = useState(false);
+
+  useEffect(() => {
+    storageService.getSpoilerFreeMode().then(setSpoilerFreeMode).catch(() => {});
+  }, []);
+
+  const toggleSpoilerFreeMode = useCallback(async () => {
+    const next = !spoilerFreeMode;
+    setSpoilerFreeMode(next);
+    await storageService.setSpoilerFreeMode(next);
+  }, [spoilerFreeMode]);
 
   // Helper persistence functions bound to the active user's isolated database space
   const persistTracking = useCallback(async (nextTracking: Record<string, UserTitleTracking>, titleId?: string) => {
@@ -1037,6 +1050,8 @@ export const TrackingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       toggleFavorite,
       toggleReminder,
       incrementRewatch,
+      spoilerFreeMode,
+      toggleSpoilerFreeMode,
       createWatchlist,
       deleteWatchlist,
       toggleTitleInWatchlist,
@@ -1067,6 +1082,8 @@ export const TrackingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       toggleFavorite,
       toggleReminder,
       incrementRewatch,
+      spoilerFreeMode,
+      toggleSpoilerFreeMode,
       createWatchlist,
       deleteWatchlist,
       toggleTitleInWatchlist,

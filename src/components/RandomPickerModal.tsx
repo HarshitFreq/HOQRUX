@@ -23,6 +23,7 @@ import { useTracking } from '../context/TrackingContext';
 
 type RandomScope = 'explore' | 'watchlist';
 type RandomFormat = 'all' | 'movie' | 'tv' | 'anime';
+type RandomVibe = 'any' | 'short' | 'top_unseen';
 
 interface RandomPickerModalProps {
   visible: boolean;
@@ -36,10 +37,11 @@ export const RandomPickerModal: React.FC<RandomPickerModalProps> = ({
   exploreItems = [],
 }) => {
   const { width: windowWidth } = useWindowDimensions();
-  const { watchlists, resolveMediaItem, cacheMediaItem } = useTracking();
+  const { watchlists, tracking, resolveMediaItem, cacheMediaItem } = useTracking();
 
   const [scope, setScope] = useState<RandomScope>('explore');
   const [format, setFormat] = useState<RandomFormat>('all');
+  const [vibe, setVibe] = useState<RandomVibe>('any');
   const [currentItem, setCurrentItem] = useState<MediaItem | null>(null);
   const [isRolling, setIsRolling] = useState(false);
 
@@ -67,19 +69,40 @@ export const RandomPickerModal: React.FC<RandomPickerModalProps> = ({
     return Array.from(map.values());
   }, [exploreItems]);
 
-  // 3. Filter candidates by current Scope and Format
+  // 3. Filter candidates by current Scope, Format, and Vibe
+  const applyVibeFilter = useCallback(
+    (list: MediaItem[], activeVibe: RandomVibe) => {
+      if (activeVibe === 'short') {
+        const shortOnes = list.filter((it) => !it.runtime || it.runtime <= 100);
+        return shortOnes.length > 0 ? shortOnes : list;
+      }
+      if (activeVibe === 'top_unseen') {
+        const unseenTop = list.filter((it) => {
+          const rec = tracking[it.id];
+          const isDone = rec?.status === 'completed';
+          return !isDone && (it.tmdbRating >= 7.3 || (it.imdbRating && it.imdbRating >= 7.3));
+        });
+        return unseenTop.length > 0 ? unseenTop : list;
+      }
+      return list;
+    },
+    [tracking]
+  );
+
   const candidatePool = useMemo(() => {
     const base = scope === 'watchlist' ? watchlistTitles : globalPool;
-    if (format === 'all') return base;
+    let byFormat = base;
     if (format === 'anime') {
-      return base.filter(
+      byFormat = base.filter(
         (it) =>
           it.type === 'anime' ||
           it.genres?.some((g) => g.toLowerCase().includes('anime') || g.toLowerCase().includes('animation'))
       );
+    } else if (format !== 'all') {
+      byFormat = base.filter((it) => it.type === format);
     }
-    return base.filter((it) => it.type === format);
-  }, [scope, format, watchlistTitles, globalPool]);
+    return applyVibeFilter(byFormat, vibe);
+  }, [scope, format, vibe, watchlistTitles, globalPool, applyVibeFilter]);
 
   // 4. Random Selection function
   const pickRandomTitle = useCallback(
@@ -249,6 +272,37 @@ export const RandomPickerModal: React.FC<RandomPickerModalProps> = ({
                     style={[styles.formatChipText, isActive && styles.formatChipTextActive]}
                   >
                     {fmt.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {/* Decision Helper Vibe Row */}
+          <View style={[styles.formatRail, { marginTop: -4 }]}>
+            {(
+              [
+                { id: 'any', label: 'Any length' },
+                { id: 'short', label: 'Under 100m' },
+                { id: 'top_unseen', label: 'Top unseen' },
+              ] as const
+            ).map((v) => {
+              const isActive = vibe === v.id;
+              return (
+                <TouchableOpacity
+                  key={v.id}
+                  style={[styles.formatChip, isActive && styles.formatChipActive]}
+                  activeOpacity={0.75}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setVibe(v.id);
+                    handleRoll(scope, format);
+                  }}
+                >
+                  <Text
+                    style={[styles.formatChipText, isActive && styles.formatChipTextActive]}
+                  >
+                    {v.label}
                   </Text>
                 </TouchableOpacity>
               );

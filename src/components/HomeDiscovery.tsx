@@ -132,8 +132,8 @@ export const HomeDiscovery: React.FC<HomeDiscoveryProps> = memo(({
       {/* 4. Varied Discovery Rows (Filterable by Category) */}
       {(category === 'all' || category === 'movies') && (
         <DiscoveryRow
-          title="POPULAR MOVIES"
-          badge="CINEMA"
+          title="Popular Movies"
+          badge="Cinema"
           items={popularMovies}
           onSelect={handleSelectTitle}
         />
@@ -141,8 +141,8 @@ export const HomeDiscovery: React.FC<HomeDiscoveryProps> = memo(({
 
       {(category === 'all' || category === 'tv') && (
         <DiscoveryRow
-          title="TOP RATED SERIES"
-          badge="CRITICS"
+          title="Top Rated Series"
+          badge="Critics"
           items={topRatedSeries}
           onSelect={handleSelectTitle}
         />
@@ -150,8 +150,8 @@ export const HomeDiscovery: React.FC<HomeDiscoveryProps> = memo(({
 
       {(category === 'all' || category === 'movies') && (
         <DiscoveryRow
-          title="UPCOMING RELEASES"
-          badge="THEATRICAL"
+          title="Upcoming Releases"
+          badge="Theatrical"
           items={upcomingReleases}
           onSelect={handleSelectTitle}
         />
@@ -159,8 +159,8 @@ export const HomeDiscovery: React.FC<HomeDiscoveryProps> = memo(({
 
       {(category === 'all' || category === 'anime') && (
         <DiscoveryRow
-          title="TRENDING ANIME"
-          badge="ANILIST"
+          title="Trending Anime"
+          badge="AniList"
           items={trendingAnime}
           onSelect={handleSelectTitle}
         />
@@ -168,8 +168,8 @@ export const HomeDiscovery: React.FC<HomeDiscoveryProps> = memo(({
 
       {category === 'all' && (
         <DiscoveryRow
-          title="MORE TRENDING TITLES"
-          badge="GLOBAL"
+          title="More Trending"
+          badge="Global"
           items={trendingToday.slice(10)}
           onSelect={handleSelectTitle}
         />
@@ -277,9 +277,8 @@ const styles = StyleSheet.create({
   },
   rowTitle: {
     fontFamily: typography.fontBold,
-    fontSize: 11,
+    fontSize: 13,
     color: colors.textPrimary,
-    letterSpacing: Platform.OS === 'ios' ? 1.5 : 0,
     includeFontPadding: false,
   },
   badgePill: {

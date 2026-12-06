@@ -30,6 +30,7 @@ import { ShareCardModal } from '../../components/ShareCardModal';
 import { NativeTitleLogo } from '../../components/NativeTitleLogo';
 import { getCanonicalMediaType } from '../../services/api/tmdbLogo';
 import { FranchiseCollectionCard } from '../../components/FranchiseCollectionCard';
+import { PosterCard } from '../../components/PosterCard';
 import { trailerService } from '../../services/trailerService';
 import { INITIAL_MEDIA_ITEMS } from '../../services/mockData';
 import { computeCountdown } from '../../services/airingCalendarService';
@@ -51,6 +52,8 @@ export default function TitleDetailScreen() {
     setRating,
     setReview,
     toggleFavorite,
+    incrementRewatch,
+    spoilerFreeMode,
     markSeasonWatched,
     markEpisodesUpTo,
     getShowProgress,
@@ -68,7 +71,8 @@ export default function TitleDetailScreen() {
   }, [id, resolveMediaItem]);
 
   const [item, setItem] = useState<MediaItem | null>(initialItem);
-  const [activeTab, setActiveTab] = useState<'overview' | 'episodes'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'episodes' | 'cast' | 'similar'>('overview');
+  const [similarItems, setSimilarItems] = useState<MediaItem[]>([]);
   const [selectedSeasonNumber, setSelectedSeasonNumber] = useState(1);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isListModalOpen, setIsListModalOpen] = useState(false);
@@ -80,6 +84,21 @@ export default function TitleDetailScreen() {
   const [fetchedCollection, setFetchedCollection] = useState<CollectionInfo | null>(null);
 
   const collection = item?.collection || fetchedCollection;
+
+  useEffect(() => {
+    let isMounted = true;
+    if (item?.tmdbId) {
+      const mType = item.type === 'movie' ? 'movie' : 'tv';
+      tmdbService.getRecommendations(mType, item.tmdbId).then((recs) => {
+        if (isMounted && recs.length > 0) {
+          setSimilarItems(recs);
+        }
+      });
+    }
+    return () => {
+      isMounted = false;
+    };
+  }, [item?.tmdbId, item?.type]);
 
   useEffect(() => {
     let isMounted = true;
@@ -108,6 +127,21 @@ export default function TitleDetailScreen() {
       isMounted = false;
     };
   }, [item?.collection, item?.belongs_to_collection?.id, item?.type, item?.tmdbId]);
+
+  useEffect(() => {
+    let isMounted = true;
+    if (item?.tmdbId) {
+      const mType = item.type === 'movie' ? 'movie' : 'tv';
+      tmdbService.getRecommendations(mType, item.tmdbId).then((recs) => {
+        if (isMounted && recs.length > 0) {
+          setSimilarItems(recs);
+        }
+      });
+    }
+    return () => {
+      isMounted = false;
+    };
+  }, [item?.tmdbId, item?.type]);
 
   useEffect(() => {
     let isMounted = true;
@@ -466,7 +500,7 @@ export default function TitleDetailScreen() {
                 />
               </View>
 
-              {/* Essential Action Pills: Watchlist & Official Trailer */}
+              {/* Essential Action Pills: Watchlist, Trailer, & Rewatch */}
               <View style={styles.actionPillsRow}>
                 <TouchableOpacity
                   style={styles.actionPill}
@@ -474,7 +508,7 @@ export default function TitleDetailScreen() {
                   activeOpacity={0.7}
                 >
                   <Ionicons name="bookmark-outline" size={13} color={colors.textPrimary} style={{ marginRight: 5 }} />
-                  <Text style={styles.actionPillText}>WATCHLIST</Text>
+                  <Text style={styles.actionPillText}>Watchlist</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -483,29 +517,57 @@ export default function TitleDetailScreen() {
                   activeOpacity={0.7}
                 >
                   <Ionicons name="logo-youtube" size={13} color="#FF0000" style={{ marginRight: 5 }} />
-                  <Text style={styles.actionPillText}>OFFICIAL TRAILER</Text>
+                  <Text style={styles.actionPillText}>Trailer</Text>
                 </TouchableOpacity>
+
+                {tracking?.status === 'completed' && (
+                  <TouchableOpacity
+                    style={[styles.actionPill, (tracking.rewatchCount || 0) > 0 && styles.actionPillActive]}
+                    onPress={() => {
+                      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                      incrementRewatch(item.id);
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons
+                      name="refresh-outline"
+                      size={13}
+                      color={(tracking.rewatchCount || 0) > 0 ? colors.accent : colors.textPrimary}
+                      style={{ marginRight: 4 }}
+                    />
+                    <Text
+                      style={[
+                        styles.actionPillText,
+                        (tracking.rewatchCount || 0) > 0 && { color: colors.accent },
+                      ]}
+                    >
+                      {(tracking.rewatchCount || 0) > 0
+                        ? `Rewatch ×${tracking.rewatchCount}`
+                        : 'Rewatch'}
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
             </View>
           </View>
 
-          {/* Series Navigation Tabs (Overview vs Episodes) */}
-          {isSeries && (
-            <View style={styles.seriesTabsContainer}>
-              <TouchableOpacity
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  setActiveTab('overview');
-                }}
-                style={[styles.seriesTabItem, activeTab === 'overview' && styles.seriesTabItemActive]}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.seriesTabText, activeTab === 'overview' && styles.seriesTabTextActive]}>
-                  OVERVIEW
-                </Text>
-                {activeTab === 'overview' && <View style={styles.seriesTabLine} />}
-              </TouchableOpacity>
+          {/* Clean Section Tabs (Overview · Episodes · Cast · Similar) */}
+          <View style={styles.seriesTabsContainer}>
+            <TouchableOpacity
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                setActiveTab('overview');
+              }}
+              style={[styles.seriesTabItem, activeTab === 'overview' && styles.seriesTabItemActive]}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.seriesTabText, activeTab === 'overview' && styles.seriesTabTextActive]}>
+                Overview
+              </Text>
+              {activeTab === 'overview' && <View style={styles.seriesTabLine} />}
+            </TouchableOpacity>
 
+            {isSeries && (
               <TouchableOpacity
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -516,7 +578,7 @@ export default function TitleDetailScreen() {
               >
                 <View style={styles.seriesTabWithCount}>
                   <Text style={[styles.seriesTabText, activeTab === 'episodes' && styles.seriesTabTextActive]}>
-                    EPISODES
+                    Episodes
                   </Text>
                   {progress ? (
                     <View style={styles.tabBadge}>
@@ -528,23 +590,55 @@ export default function TitleDetailScreen() {
                 </View>
                 {activeTab === 'episodes' && <View style={styles.seriesTabLine} />}
               </TouchableOpacity>
-            </View>
-          )}
+            )}
 
-          {/* TAB 1: OVERVIEW CONTENT (or Movie Content) */}
-          {(!isSeries || activeTab === 'overview') && (
+            {item.cast && item.cast.length > 0 && (
+              <TouchableOpacity
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setActiveTab('cast');
+                }}
+                style={[styles.seriesTabItem, activeTab === 'cast' && styles.seriesTabItemActive]}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.seriesTabText, activeTab === 'cast' && styles.seriesTabTextActive]}>
+                  Cast
+                </Text>
+                {activeTab === 'cast' && <View style={styles.seriesTabLine} />}
+              </TouchableOpacity>
+            )}
+
+            {similarItems.length > 0 && (
+              <TouchableOpacity
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setActiveTab('similar');
+                }}
+                style={[styles.seriesTabItem, activeTab === 'similar' && styles.seriesTabItemActive]}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.seriesTabText, activeTab === 'similar' && styles.seriesTabTextActive]}>
+                  Similar
+                </Text>
+                {activeTab === 'similar' && <View style={styles.seriesTabLine} />}
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {/* TAB 1: OVERVIEW CONTENT */}
+          {activeTab === 'overview' && (
             <View>
               {/* Synopsis / Story */}
               {item.overview ? (
                 <View style={styles.sectionContainer}>
-                  <Text style={styles.sectionHeaderTitle}>SYNOPSIS</Text>
+                  <Text style={styles.sectionHeaderTitle}>Synopsis</Text>
                   <Text style={styles.overviewText}>{item.overview}</Text>
                 </View>
               ) : null}
 
               {/* Where to Watch */}
               <View style={styles.sectionContainer}>
-                <Text style={styles.sectionHeaderTitle}>WHERE TO WATCH</Text>
+                <Text style={styles.sectionHeaderTitle}>Where to Watch</Text>
                 <View style={styles.providersRow}>
                   {(item.providers || tmdbService.generateFallbackProviders(item.title)).map(
                     (prov) => (
@@ -562,25 +656,14 @@ export default function TitleDetailScreen() {
                 />
               )}
 
-
-              {/* Personal Journal / Notes */}
-              <View style={styles.sectionContainer}>
-                <View style={styles.reviewHeaderRow}>
-                  <Text style={styles.sectionHeaderTitle}>PERSONAL REFLECTIONS</Text>
-                  {!isReviewEditing && (
-                    <TouchableOpacity onPress={startReviewEdit} activeOpacity={0.7}>
-                      <Text style={styles.editReviewLink}>
-                        {tracking?.review ? 'EDIT' : '+ ADD NOTE'}
-                      </Text>
-                    </TouchableOpacity>
-                  )}
-                </View>
-
-                {isReviewEditing ? (
+              {/* Personal Notes — tucked into a compact pill until written */}
+              {isReviewEditing ? (
+                <View style={styles.sectionContainer}>
+                  <Text style={styles.sectionHeaderTitle}>Personal Notes</Text>
                   <View style={styles.reviewEditBox}>
                     <TextInput
                       style={styles.reviewInput}
-                      placeholder="Record private thoughts, favorite moments, or reactions..."
+                      placeholder="Write a quick note for yourself..."
                       placeholderTextColor={colors.textMuted}
                       value={reviewText}
                       onChangeText={setReviewText}
@@ -591,81 +674,113 @@ export default function TitleDetailScreen() {
                         onPress={() => setIsReviewEditing(false)}
                         style={styles.reviewCancelBtn}
                       >
-                        <Text style={styles.reviewCancelText}>DISCARD</Text>
+                        <Text style={styles.reviewCancelText}>Discard</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
                         onPress={handleSaveReview}
                         style={styles.reviewSaveBtn}
                       >
-                        <Text style={styles.reviewSaveText}>SAVE</Text>
+                        <Text style={styles.reviewSaveText}>Save</Text>
                       </TouchableOpacity>
                     </View>
                   </View>
-                ) : tracking?.review ? (
+                </View>
+              ) : tracking?.review ? (
+                <View style={styles.sectionContainer}>
+                  <View style={styles.reviewHeaderRow}>
+                    <Text style={styles.sectionHeaderTitle}>Personal Notes</Text>
+                    <TouchableOpacity onPress={startReviewEdit} activeOpacity={0.7}>
+                      <Text style={styles.editReviewLink}>Edit</Text>
+                    </TouchableOpacity>
+                  </View>
                   <View style={styles.reviewDisplayBox}>
                     <Text style={styles.reviewDisplayText}>“{tracking.review}”</Text>
                   </View>
-                ) : (
-                  <Text style={styles.emptyReviewPrompt}>
-                    {'No private notes recorded. Tap "+ Add Note" to log reflections.'}
-                  </Text>
-                )}
-              </View>
-
-              {/* Cast & Characters Shelf with Portrait Photos */}
-              {item.cast && item.cast.length > 0 && (
-                <View style={styles.sectionContainer}>
-                  <View style={styles.castHeaderRow}>
-                    <Text style={styles.sectionHeaderTitle}>CAST & CHARACTERS</Text>
-                    <Text style={styles.castCountBadge}>{item.cast.length} ACTORS</Text>
-                  </View>
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.castScrollContainer}
-                    decelerationRate="fast"
-                  >
-                    {item.cast.map((c, i) => {
-                      const initials = (c.name || '?')
-                        .split(' ')
-                        .filter(Boolean)
-                        .map((n) => n[0])
-                        .slice(0, 2)
-                        .join('')
-                        .toUpperCase();
-
-                      return (
-                        <View key={`${c.name}-${i}`} style={styles.castCard}>
-                          <View style={styles.castPhotoWrapper}>
-                            {c.profilePath ? (
-                              <Image
-                                source={{ uri: c.profilePath }}
-                                style={styles.castPhoto}
-                                contentFit="cover"
-                                transition={150}
-                                cachePolicy="memory-disk"
-                              />
-                            ) : (
-                              <View style={styles.castPhotoFallback}>
-                                <Ionicons name="person" size={24} color={colors.textMuted} />
-                                <Text style={styles.castInitials}>{initials}</Text>
-                              </View>
-                            )}
-                          </View>
-                          <Text style={styles.actorName} numberOfLines={2}>
-                            {c.name}
-                          </Text>
-                          {c.character ? (
-                            <Text style={styles.characterName} numberOfLines={1}>
-                              {c.character}
-                            </Text>
-                          ) : null}
-                        </View>
-                      );
-                    })}
-                  </ScrollView>
                 </View>
+              ) : (
+                <TouchableOpacity
+                  style={styles.collapsedNotePill}
+                  onPress={startReviewEdit}
+                  activeOpacity={0.75}
+                >
+                  <Ionicons name="create-outline" size={14} color={colors.textSecondary} style={{ marginRight: 6 }} />
+                  <Text style={styles.collapsedNoteText}>+ Add a personal note</Text>
+                </TouchableOpacity>
               )}
+            </View>
+          )}
+
+          {/* TAB 3: CAST & CHARACTERS */}
+          {activeTab === 'cast' && item.cast && item.cast.length > 0 && (
+            <View style={styles.sectionContainer}>
+              <View style={styles.castHeaderRow}>
+                <Text style={styles.sectionHeaderTitle}>Cast & Characters</Text>
+                <Text style={styles.castCountBadge}>{item.cast.length} actors</Text>
+              </View>
+              <View style={styles.castWrapGrid}>
+                {item.cast.map((c, i) => {
+                  const initials = (c.name || '?')
+                    .split(' ')
+                    .filter(Boolean)
+                    .map((n) => n[0])
+                    .slice(0, 2)
+                    .join('')
+                    .toUpperCase();
+
+                  return (
+                    <View key={`${c.name}-${i}`} style={styles.castCardGrid}>
+                      <View style={styles.castPhotoWrapper}>
+                        {c.profilePath ? (
+                          <Image
+                            source={{ uri: c.profilePath }}
+                            style={styles.castPhoto}
+                            contentFit="cover"
+                            transition={150}
+                            cachePolicy="memory-disk"
+                          />
+                        ) : (
+                          <View style={styles.castPhotoFallback}>
+                            <Ionicons name="person" size={24} color={colors.textMuted} />
+                            <Text style={styles.castInitials}>{initials}</Text>
+                          </View>
+                        )}
+                      </View>
+                      <Text style={styles.actorName} numberOfLines={2}>
+                        {c.name}
+                      </Text>
+                      {c.character ? (
+                        <Text style={styles.characterName} numberOfLines={1}>
+                          {c.character}
+                        </Text>
+                      ) : null}
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+
+          {/* TAB 4: SIMILAR TITLES */}
+          {activeTab === 'similar' && similarItems.length > 0 && (
+            <View style={styles.sectionContainer}>
+              <Text style={styles.sectionHeaderTitle}>More like this</Text>
+              <View style={styles.similarGrid}>
+                {similarItems.map((sim) => {
+                  const gridW = isDesktop
+                    ? 135
+                    : Math.floor((windowWidth - 32 - 20) / 3);
+                  return (
+                    <PosterCard
+                      key={sim.id}
+                      item={sim}
+                      width={gridW}
+                      showProgress={false}
+                      showBadges={true}
+                      style={{ marginRight: 0, marginBottom: 14 }}
+                    />
+                  );
+                })}
+              </View>
             </View>
           )}
 
@@ -699,7 +814,7 @@ export default function TitleDetailScreen() {
                     <Image
                       source={{
                         uri:
-                          nextUnwatchedEpisode.stillPath ||
+                          (!spoilerFreeMode && nextUnwatchedEpisode.stillPath) ||
                           item.backdropPath ||
                           item.posterPath,
                       }}
@@ -718,7 +833,7 @@ export default function TitleDetailScreen() {
                       {nextUnwatchedEpisode.episodeNumber < 10
                         ? `0${nextUnwatchedEpisode.episodeNumber}`
                         : nextUnwatchedEpisode.episodeNumber}{' '}
-                      {nextUnwatchedEpisode.title}
+                      {spoilerFreeMode ? '' : nextUnwatchedEpisode.title}
                     </Text>
                     <Text style={styles.nextUpMeta}>
                       {nextUnwatchedEpisode.runtime || item.runtime || 45} MIN
@@ -1438,6 +1553,38 @@ const styles = StyleSheet.create({
     right: 12,
     height: 2,
     backgroundColor: colors.accent,
+  },
+  collapsedNotePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 2,
+    marginBottom: 20,
+  },
+  collapsedNoteText: {
+    fontFamily: typography.fontMedium,
+    fontSize: 11.5,
+    color: colors.textSecondary,
+  },
+  castWrapGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  castCardGrid: {
+    width: 82,
+    alignItems: 'center',
+  },
+  similarGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginTop: 10,
   },
   episodesTabContent: {
     marginTop: 2,

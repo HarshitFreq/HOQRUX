@@ -1,10 +1,11 @@
-import React, { useState, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  FlatList,
   Platform,
   useWindowDimensions,
 } from 'react-native';
@@ -16,6 +17,8 @@ import { typography } from '../../theme/typography';
 import { useTracking } from '../../context/TrackingContext';
 import { MediaItem } from '../../services/types';
 import { HomeDiscovery } from '../../components/HomeDiscovery';
+import { PosterCard } from '../../components/PosterCard';
+import { tmdbService } from '../../services/tmdb';
 import { CategoryTabs, HomeCategory } from '../../components/CategoryTabs';
 import { ContinueWatchingShelf } from '../../components/ContinueWatchingShelf';
 import { airingCalendarService, AiringEpisode } from '../../services/airingCalendarService';
@@ -63,6 +66,10 @@ export default function NowScreen() {
   } = useTracking();
   const [selectedCategory, setSelectedCategory] = useState<HomeCategory>('all');
   const [radarEpisodes, setRadarEpisodes] = useState<AiringEpisode[]>([]);
+  const [becauseYouLiked, setBecauseYouLiked] = useState<{
+    seedTitle: string;
+    items: MediaItem[];
+  } | null>(null);
 
   const trackedTvIdsKey = useMemo(() => {
     return Object.keys(tracking || {})
@@ -172,6 +179,43 @@ export default function NowScreen() {
     return resolved;
   }, [tracking, watchlists, resolveMediaItem, getShowProgress]);
 
+  // Pick highest-rated or recently completed item for "Because you liked..." shelf
+  const seedRecommendationItem = useMemo(() => {
+    const candidates = Object.values(tracking || {})
+      .filter((tr) => (tr.rating && tr.rating >= 4) || tr.status === 'completed')
+      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+
+    for (const tr of candidates) {
+      const item = resolveMediaItem(tr.titleId);
+      if (item && item.tmdbId) {
+        return item;
+      }
+    }
+    return null;
+  }, [tracking, resolveMediaItem]);
+
+  useEffect(() => {
+    let active = true;
+    if (!seedRecommendationItem || !seedRecommendationItem.tmdbId) {
+      return;
+    }
+    const mediaType = seedRecommendationItem.type === 'movie' ? 'movie' : 'tv';
+    tmdbService
+      .getRecommendations(mediaType, seedRecommendationItem.tmdbId)
+      .then((items) => {
+        if (active && items.length > 0) {
+          setBecauseYouLiked({
+            seedTitle: seedRecommendationItem.title,
+            items,
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [seedRecommendationItem]);
+
   // Filtered watching cards according to the active category segment tab
   const displayWatching = useMemo(() => {
     if (selectedCategory === 'movies') {
@@ -199,30 +243,16 @@ export default function NowScreen() {
         contentContainerStyle={[styles.contentContainer, isDesktop && styles.contentContainerDesktop]}
         showsVerticalScrollIndicator={false}
       >
-        {/* 1. Continue Watching */}
-        {displayWatching.length > 0 ? (
+        {/* 1. Continue Watching (hidden when empty so posters lead immediately) */}
+        {displayWatching.length > 0 && (
           <ContinueWatchingShelf items={displayWatching} />
-        ) : (
-          <View style={styles.emptySpotlightCard}>
-            <Text style={styles.emptySpotlightTitle}>NO ACTIVE TITLES</Text>
-            <Text style={styles.emptySpotlightDesc}>
-              Films and shows you are currently watching will appear here with one-tap episode logging.
-            </Text>
-            <TouchableOpacity
-              style={styles.emptySpotlightAction}
-              activeOpacity={0.8}
-              onPress={() => router.push('/(tabs)/search')}
-            >
-              <Text style={styles.emptySpotlightActionText}>DISCOVER TITLES →</Text>
-            </TouchableOpacity>
-          </View>
         )}
 
-        {/* 4. Release Radar // Airing Calendar Header */}
+        {/* 2. Release Radar (slim 1-line link when empty; compact cards when episodes exist) */}
         <View style={styles.radarHeaderRow}>
           <View style={styles.radarHeaderLeft}>
             <View style={styles.radarLivePulse} />
-            <Text style={styles.radarSectionTitle}>RELEASE RADAR</Text>
+            <Text style={styles.radarSectionTitle}>Release Radar</Text>
           </View>
           <TouchableOpacity
             style={styles.radarScheduleBtn}
@@ -232,12 +262,11 @@ export default function NowScreen() {
             }}
             activeOpacity={0.7}
           >
-            <Text style={styles.radarScheduleBtnText}>AIRING CALENDAR →</Text>
+            <Text style={styles.radarScheduleBtnText}>Airing Calendar →</Text>
           </TouchableOpacity>
         </View>
 
-        {/* 4. Upcoming Episodes from Radar */}
-        {radarEpisodes.length > 0 ? (
+        {radarEpisodes.length > 0 &&
           radarEpisodes.map((ep) => {
             const airDate = new Date(ep.airDate + 'T00:00:00');
             const day = airDate.getDate();
@@ -288,29 +317,38 @@ export default function NowScreen() {
                 </View>
               </TouchableOpacity>
             );
-          })
-        ) : (
-          <TouchableOpacity
-            style={styles.radarBannerBox}
-            activeOpacity={0.8}
-            onPress={() => {
-              Haptics.selectionAsync();
-              router.push('/radar');
-            }}
-          >
-            <View style={styles.radarBannerLeft}>
-              <Text style={styles.radarBannerTitle}>BROADCAST RADAR // UPCOMING TV</Text>
-              <Text style={styles.radarBannerSub}>
-                Track weekly TV broadcasts, series premieres & episode release dates.
+          })}
+
+        {/* 3. Personal "Because you liked..." Recommendation Shelf */}
+        {seedRecommendationItem &&
+          becauseYouLiked &&
+          becauseYouLiked.items.length > 0 &&
+          selectedCategory === 'all' && (
+          <View style={styles.recShelfSection}>
+            <View style={styles.recShelfHeader}>
+              <Text style={styles.recShelfTitle} numberOfLines={1}>
+                Because you liked {becauseYouLiked.seedTitle}
               </Text>
             </View>
-            <View style={styles.radarBannerBtn}>
-              <Text style={styles.radarBannerBtnText}>EXPLORE →</Text>
-            </View>
-          </TouchableOpacity>
+            <FlatList
+              data={becauseYouLiked.items}
+              keyExtractor={(item) => item.id}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.recScrollContent}
+              renderItem={({ item }) => (
+                <PosterCard
+                  item={item}
+                  width={116}
+                  showProgress={false}
+                  style={{ marginRight: 10 }}
+                />
+              )}
+            />
+          </View>
         )}
 
-        {/* 5. Streaming & Discovery Feed */}
+        {/* 4. Streaming & Discovery Feed */}
         <View style={styles.discoveryHeader}>
           <View style={styles.radarGroup}>
             <View style={styles.radarDot} />
@@ -319,7 +357,7 @@ export default function NowScreen() {
               allowFontScaling={true}
               maxFontSizeMultiplier={1.25}
             >
-              DISCOVERY
+              Discovery
             </Text>
           </View>
         </View>
@@ -625,5 +663,24 @@ const styles = StyleSheet.create({
     color: colors.accent,
     letterSpacing: 0.8,
     includeFontPadding: false,
+  },
+  recShelfSection: {
+    marginTop: 18,
+    marginBottom: 8,
+  },
+  recShelfHeader: {
+    paddingHorizontal: 16,
+    marginBottom: 10,
+    paddingBottom: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderHairline,
+  },
+  recShelfTitle: {
+    fontFamily: typography.fontBold,
+    fontSize: 13,
+    color: colors.textPrimary,
+  },
+  recScrollContent: {
+    paddingHorizontal: 16,
   },
 });

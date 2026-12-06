@@ -14,7 +14,7 @@ interface EpisodeItemProps {
 }
 
 export const EpisodeItem: React.FC<EpisodeItemProps> = memo(({ episode, mediaItem }) => {
-  const { getEpisodeProgress, toggleEpisodeWatched, markEpisodesUpTo } = useTracking();
+  const { getEpisodeProgress, toggleEpisodeWatched, markEpisodesUpTo, spoilerFreeMode } = useTracking();
   const [expanded, setExpanded] = useState(false);
 
   const isWatched = getEpisodeProgress(
@@ -22,6 +22,7 @@ export const EpisodeItem: React.FC<EpisodeItemProps> = memo(({ episode, mediaIte
     episode.seasonNumber,
     episode.episodeNumber
   );
+  const hideSpoilers = spoilerFreeMode && !isWatched && !expanded;
 
   const handleToggle = useCallback(() => {
     if (!isWatched) {
@@ -63,7 +64,7 @@ export const EpisodeItem: React.FC<EpisodeItemProps> = memo(({ episode, mediaIte
         onPress={() => setExpanded(!expanded)}
         style={styles.thumbnailWrapper}
       >
-        {thumbUri ? (
+        {thumbUri && !hideSpoilers ? (
           <Image
             source={{ uri: thumbUri }}
             style={styles.thumbnailImage}
@@ -71,7 +72,11 @@ export const EpisodeItem: React.FC<EpisodeItemProps> = memo(({ episode, mediaIte
           />
         ) : (
           <View style={styles.thumbnailPlaceholder}>
-            <Ionicons name="film-outline" size={14} color={colors.textMuted} />
+            <Ionicons
+              name={hideSpoilers ? 'eye-off-outline' : 'film-outline'}
+              size={14}
+              color={colors.textMuted}
+            />
           </View>
         )}
         {isWatched && (
@@ -109,10 +114,14 @@ export const EpisodeItem: React.FC<EpisodeItemProps> = memo(({ episode, mediaIte
           style={[styles.title, isWatched && styles.titleWatched]}
           numberOfLines={expanded ? undefined : 1}
         >
-          {episode.title}
+          {hideSpoilers ? `Episode ${epNumStr}` : episode.title}
         </Text>
 
-        {episode.overview ? (
+        {hideSpoilers ? (
+          <Text style={styles.overview} numberOfLines={1}>
+            Spoiler-free mode · Tap to reveal
+          </Text>
+        ) : episode.overview ? (
           <Text
             style={styles.overview}
             numberOfLines={expanded ? undefined : 2}

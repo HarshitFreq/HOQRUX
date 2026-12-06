@@ -6,11 +6,13 @@ import { MediaItem } from '../services/types';
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { useTracking } from '../context/TrackingContext';
+import { useQuickActions } from '../context/QuickActionContext';
 
 interface PosterCardProps {
   item: MediaItem;
   width?: number;
   showProgress?: boolean;
+  showBadges?: boolean;
   style?: ViewStyle;
   onPress?: (item: MediaItem) => void;
 }
@@ -19,10 +21,12 @@ export const PosterCard: React.FC<PosterCardProps> = memo(({
   item,
   width = 120,
   showProgress = true,
+  showBadges = false,
   style,
   onPress,
 }) => {
   const { getTrackingForTitle, getShowProgress, cacheMediaItem } = useTracking();
+  const { openQuickActions } = useQuickActions();
   const [imageError, setImageError] = useState(false);
   const trackingRecord = getTrackingForTitle(item.id);
   const isCompleted = trackingRecord?.status === 'completed';
@@ -61,6 +65,8 @@ export const PosterCard: React.FC<PosterCardProps> = memo(({
     <TouchableOpacity
       activeOpacity={0.8}
       onPress={handlePress}
+      onLongPress={() => openQuickActions(item)}
+      delayLongPress={320}
       style={[styles.container, { width }, style]}
     >
       <View style={[styles.imageContainer, { width, height }]}>
@@ -88,32 +94,34 @@ export const PosterCard: React.FC<PosterCardProps> = memo(({
           </View>
         )}
 
-        {/* Swiss Corner Badges */}
-        <View style={styles.topBadgesRow}>
-          {ratingValue ? (
-            <View style={styles.ratingBadge}>
-              <Text
-                style={styles.ratingText}
-                allowFontScaling={true}
-                maxFontSizeMultiplier={1.2}
-              >
-                {ratingValue.toFixed(1)}
-              </Text>
-            </View>
-          ) : null}
+        {/* Optional Corner Badges (hidden by default so TMDB poster art stays clean) */}
+        {showBadges && (
+          <View style={styles.topBadgesRow}>
+            {ratingValue ? (
+              <View style={styles.ratingBadge}>
+                <Text
+                  style={styles.ratingText}
+                  allowFontScaling={true}
+                  maxFontSizeMultiplier={1.2}
+                >
+                  {ratingValue.toFixed(1)}
+                </Text>
+              </View>
+            ) : null}
 
-          {isCompleted && (
-            <View style={styles.completedBadge}>
-              <Text
-                style={styles.completedText}
-                allowFontScaling={true}
-                maxFontSizeMultiplier={1.2}
-              >
-                DONE
-              </Text>
-            </View>
-          )}
-        </View>
+            {isCompleted && (
+              <View style={styles.completedBadge}>
+                <Text
+                  style={styles.completedText}
+                  allowFontScaling={true}
+                  maxFontSizeMultiplier={1.2}
+                >
+                  DONE
+                </Text>
+              </View>
+            )}
+          </View>
+        )}
 
         {/* Hairline Architectural Progress Bar */}
         {progress && progress.watchedCount > 0 && (

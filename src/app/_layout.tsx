@@ -9,6 +9,7 @@ import { enableScreens } from 'react-native-screens';
 import { ThemeProvider, DarkTheme } from '@react-navigation/native';
 import { AuthProvider } from '../context/AuthContext';
 import { TrackingProvider } from '../context/TrackingContext';
+import { QuickActionProvider } from '../context/QuickActionContext';
 import { initNotifications } from '../services/notificationService';
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
@@ -103,9 +104,10 @@ export default function RootLayout() {
     <SafeAreaProvider style={{ flex: 1, backgroundColor: colors.void }}>
       <AuthProvider>
         <TrackingProvider>
-          <StatusBar style="light" />
-          <ThemeProvider value={HoqruxDarkTheme}>
-            <Stack
+          <QuickActionProvider>
+            <StatusBar style="light" />
+            <ThemeProvider value={HoqruxDarkTheme}>
+              <Stack
               screenOptions={{
                 headerShown: false,
                 contentStyle: { backgroundColor: colors.void },
@@ -146,7 +148,8 @@ export default function RootLayout() {
                 }}
               />
             </Stack>
-          </ThemeProvider>
+            </ThemeProvider>
+          </QuickActionProvider>
         </TrackingProvider>
       </AuthProvider>
     </SafeAreaProvider>

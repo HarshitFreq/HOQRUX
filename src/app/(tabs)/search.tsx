@@ -22,6 +22,7 @@ import { mediaEngine } from '../../services/api/mediaEngine';
 import { MediaItem } from '../../services/types';
 import { PosterCard } from '../../components/PosterCard';
 import { RandomPickerModal } from '../../components/RandomPickerModal';
+import { ExploreFilterModal, ExploreFilters } from '../../components/ExploreFilterModal';
 import { typoCorrectionService } from '../../services/typoCorrection';
 import { useTracking } from '../../context/TrackingContext';
 import { storageService } from '../../services/storage';
@@ -104,6 +105,8 @@ export default function ExploreScreen() {
   const [isLoadingMoreGenre, setIsLoadingMoreGenre] = useState(false);
   const [hasMoreGenre, setHasMoreGenre] = useState(true);
   const [isRandomModalOpen, setIsRandomModalOpen] = useState(false);
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [exploreFilters, setExploreFilters] = useState<ExploreFilters>({});
 
   const searchBarRef = useRef<any>(null);
   const cacheMediaItemRef = useRef(cacheMediaItem);
@@ -127,6 +130,10 @@ export default function ExploreScreen() {
         format: selectedFormat,
         sort: selectedSort,
         page: 1,
+        watchProviderId: exploreFilters.watchProviderId,
+        decade: exploreFilters.decade,
+        runtimeFilter: exploreFilters.runtimeFilter,
+        minRating: exploreFilters.minRating,
       })
       .then((items) => {
         if (isMounted) {
@@ -147,7 +154,7 @@ export default function ExploreScreen() {
     return () => {
       isMounted = false;
     };
-  }, [selectedGenreId, selectedFormat, selectedSort]);
+  }, [selectedGenreId, selectedFormat, selectedSort, exploreFilters]);
 
   // Load More Genre Items (Infinite Scroll Pagination)
   const handleLoadMoreGenre = useCallback(async () => {
@@ -161,6 +168,10 @@ export default function ExploreScreen() {
         format: selectedFormat,
         sort: selectedSort,
         page: nextPage,
+        watchProviderId: exploreFilters.watchProviderId,
+        decade: exploreFilters.decade,
+        runtimeFilter: exploreFilters.runtimeFilter,
+        minRating: exploreFilters.minRating,
       });
 
       if (more.length === 0) {
@@ -178,7 +189,7 @@ export default function ExploreScreen() {
     } finally {
       setIsLoadingMoreGenre(false);
     }
-  }, [isLoadingMoreGenre, isLoadingGenre, hasMoreGenre, genrePage, selectedGenreId, selectedFormat, selectedSort]);
+  }, [isLoadingMoreGenre, isLoadingGenre, hasMoreGenre, genrePage, selectedGenreId, selectedFormat, selectedSort, exploreFilters]);
 
   // Live Auto-Suggestion & Predictive Search
   useEffect(() => {
@@ -368,16 +379,25 @@ export default function ExploreScreen() {
     setSelectedSort(SORT_OPTIONS[nextIndex].id);
   };
 
+  const hasAdvancedFilters = Boolean(
+    exploreFilters.watchProviderId ||
+      exploreFilters.decade ||
+      exploreFilters.runtimeFilter ||
+      exploreFilters.minRating
+  );
+
   const isFilterDirty =
     selectedGenreId !== 'ALL' ||
     selectedFormat !== 'all' ||
-    selectedSort !== 'popularity.desc';
+    selectedSort !== 'popularity.desc' ||
+    hasAdvancedFilters;
 
   const handleResetFilters = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setSelectedGenreId('ALL');
     setSelectedFormat('all');
     setSelectedSort('popularity.desc');
+    setExploreFilters({});
     setIsLoadingGenre(true);
   };
 
@@ -603,7 +623,7 @@ export default function ExploreScreen() {
             data={searchResults}
             keyExtractor={(item) => item.id}
             numColumns={numColumns}
-            renderItem={({ item }) => <PosterCard item={item} width={cardWidth} showProgress={false} />}
+            renderItem={({ item }) => <PosterCard item={item} width={cardWidth} showProgress={false} showBadges={true} />}
             columnWrapperStyle={styles.gridRow}
             contentContainerStyle={[styles.searchGridContent, isDesktop && styles.gridContentDesktop]}
             showsVerticalScrollIndicator={false}
@@ -735,6 +755,35 @@ export default function ExploreScreen() {
                   </Text>
                 </TouchableOpacity>
 
+                {/* 1b. Single Filter Sheet Trigger */}
+                <TouchableOpacity
+                  style={[
+                    styles.cycleSortPill,
+                    { marginLeft: 6 },
+                    hasAdvancedFilters && styles.cycleSortPillActive,
+                  ]}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setIsFilterModalOpen(true);
+                  }}
+                  activeOpacity={0.75}
+                >
+                  <Ionicons
+                    name="options-outline"
+                    size={12}
+                    color={hasAdvancedFilters ? colors.accent : colors.textSecondary}
+                    style={{ marginRight: 4 }}
+                  />
+                  <Text
+                    style={[
+                      styles.cycleSortText,
+                      hasAdvancedFilters && styles.cycleSortTextActive,
+                    ]}
+                  >
+                    FILTERS{hasAdvancedFilters ? ' •' : ''}
+                  </Text>
+                </TouchableOpacity>
+
                 {/* 2. Reset Filter Chip (If any filter changed) */}
                 {isFilterDirty && (
                   <TouchableOpacity
@@ -797,7 +846,7 @@ export default function ExploreScreen() {
               keyExtractor={(item, index) => `${item.id}-${index}`}
               numColumns={numColumns}
               renderItem={({ item }) => (
-                <PosterCard item={item} width={cardWidth} showProgress={false} />
+                <PosterCard item={item} width={cardWidth} showProgress={false} showBadges={true} />
               )}
               columnWrapperStyle={styles.gridRow}
               contentContainerStyle={[styles.catalogueGridContent, isDesktop && styles.gridContentDesktop]}
@@ -844,6 +893,15 @@ export default function ExploreScreen() {
         visible={isRandomModalOpen}
         onClose={() => setIsRandomModalOpen(false)}
         exploreItems={genreItems}
+      />
+      <ExploreFilterModal
+        visible={isFilterModalOpen}
+        filters={exploreFilters}
+        onChange={(next) => {
+          setExploreFilters(next);
+          setIsLoadingGenre(true);
+        }}
+        onClose={() => setIsFilterModalOpen(false)}
       />
     </SafeAreaView>
   );

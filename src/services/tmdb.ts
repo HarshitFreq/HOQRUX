@@ -124,6 +124,11 @@ export const tmdbService = {
     withoutGenres?: number[];
     originCountry?: string;
     language?: string;
+    watchProviderId?: number;
+    watchRegion?: string;
+    decade?: string;
+    runtimeFilter?: 'short' | 'medium' | 'long';
+    minRating?: number;
   }): Promise<MediaItem[]> {
     const {
       type = 'all',
@@ -133,6 +138,11 @@ export const tmdbService = {
       withoutGenres,
       originCountry,
       language,
+      watchProviderId,
+      watchRegion = 'IN',
+      decade,
+      runtimeFilter,
+      minRating,
     } = options;
     const apiKey = await this.getActiveApiKey();
     if (!apiKey) return [];
@@ -145,26 +155,61 @@ export const tmdbService = {
     const tvSort = sortBy === 'primary_release_date.desc' ? 'first_air_date.desc' : sortBy;
     const today = new Date().toISOString().split('T')[0];
 
+    const buildExtraParams = (targetType: 'movie' | 'tv') => {
+      let extra = '';
+      if (watchProviderId) {
+        extra += `&with_watch_providers=${watchProviderId}&watch_region=${watchRegion}`;
+      }
+      if (minRating && minRating > 0) {
+        extra += `&vote_average.gte=${minRating}&vote_count.gte=${targetType === 'movie' ? 80 : 40}`;
+      }
+      if (runtimeFilter === 'short') {
+        extra += '&with_runtime.lte=90';
+      } else if (runtimeFilter === 'medium') {
+        extra += '&with_runtime.gte=90&with_runtime.lte=125';
+      } else if (runtimeFilter === 'long') {
+        extra += '&with_runtime.gte=125';
+      }
+      if (decade) {
+        const dateKey = targetType === 'movie' ? 'primary_release_date' : 'first_air_date';
+        const ranges: Record<string, [string, string]> = {
+          '2020s': ['2020-01-01', today],
+          '2010s': ['2010-01-01', '2019-12-31'],
+          '2000s': ['2000-01-01', '2009-12-31'],
+          '1990s': ['1990-01-01', '1999-12-31'],
+          '1980s': ['1980-01-01', '1989-12-31'],
+          classic: ['1920-01-01', '1979-12-31'],
+        };
+        const range = ranges[decade];
+        if (range) {
+          extra += `&${dateKey}.gte=${range[0]}&${dateKey}.lte=${range[1]}`;
+        }
+      }
+      return extra;
+    };
+
     try {
       if (effectiveType === 'all') {
         const movieGenreId = genre && genre.toUpperCase() !== 'ANIME' ? GENRE_NAME_TO_TMDB_ID[genre.toUpperCase()]?.movie : undefined;
         const tvGenreId = genre && genre.toUpperCase() !== 'ANIME' ? GENRE_NAME_TO_TMDB_ID[genre.toUpperCase()]?.tv : undefined;
 
         let movieUrl = `${TMDB_API_BASE}/discover/movie?api_key=${apiKey}&sort_by=${movieSort}&page=${page}`;
-        if (movieSort === 'vote_average.desc') movieUrl += '&vote_count.gte=100';
-        if (movieSort === 'primary_release_date.desc') movieUrl += `&primary_release_date.lte=${today}&vote_count.gte=5`;
+        if (movieSort === 'vote_average.desc' && !minRating) movieUrl += '&vote_count.gte=100';
+        if (movieSort === 'primary_release_date.desc' && !decade) movieUrl += `&primary_release_date.lte=${today}&vote_count.gte=5`;
         if (movieGenreId) movieUrl += `&with_genres=${isAnime ? `16,${movieGenreId}` : movieGenreId}`;
         else if (isAnime) movieUrl += '&with_genres=16';
         if (isAnime) movieUrl += '&with_original_language=ja';
         if (language) movieUrl += `&with_original_language=${language}`;
+        movieUrl += buildExtraParams('movie');
 
         let tvUrl = `${TMDB_API_BASE}/discover/tv?api_key=${apiKey}&sort_by=${tvSort}&page=${page}`;
-        if (tvSort === 'vote_average.desc') tvUrl += '&vote_count.gte=50';
-        if (tvSort === 'first_air_date.desc') tvUrl += `&first_air_date.lte=${today}&vote_count.gte=5`;
+        if (tvSort === 'vote_average.desc' && !minRating) tvUrl += '&vote_count.gte=50';
+        if (tvSort === 'first_air_date.desc' && !decade) tvUrl += `&first_air_date.lte=${today}&vote_count.gte=5`;
         if (tvGenreId) tvUrl += `&with_genres=${isAnime ? `16,${tvGenreId}` : tvGenreId}`;
         else if (isAnime) tvUrl += '&with_genres=16';
         if (isAnime) tvUrl += '&with_original_language=ja';
         if (language) tvUrl += `&with_original_language=${language}`;
+        tvUrl += buildExtraParams('tv');
 
         const [movieRes, tvRes] = await Promise.all([
           fetchWithTimeout(movieUrl)
@@ -195,10 +240,10 @@ export const tmdbService = {
       const targetType = effectiveType === 'movie' ? 'movie' : 'tv';
       const targetSort = targetType === 'tv' ? tvSort : movieSort;
       let url = `${TMDB_API_BASE}/discover/${targetType}?api_key=${apiKey}&sort_by=${targetSort}&page=${page}`;
-      if (targetSort === 'vote_average.desc') {
+      if (targetSort === 'vote_average.desc' && !minRating) {
         url += targetType === 'movie' ? '&vote_count.gte=100' : '&vote_count.gte=50';
       }
-      if (targetSort === 'primary_release_date.desc' || targetSort === 'first_air_date.desc') {
+      if ((targetSort === 'primary_release_date.desc' || targetSort === 'first_air_date.desc') && !decade) {
         url += targetType === 'movie' ? `&primary_release_date.lte=${today}&vote_count.gte=5` : `&first_air_date.lte=${today}&vote_count.gte=5`;
       }
       if (genre && genre.toUpperCase() !== 'ANIME') {
@@ -220,6 +265,7 @@ export const tmdbService = {
       if (originCountry) {
         url += `&with_origin_country=${encodeURIComponent(originCountry)}`;
       }
+      url += buildExtraParams(targetType);
 
       const res = await fetchWithTimeout(url).catch(() => null);
       if (res && res.ok) {
@@ -232,6 +278,27 @@ export const tmdbService = {
       }
     } catch (e) {
       console.warn('TMDB discover error:', e);
+    }
+    return [];
+  },
+
+  async getRecommendations(mediaType: 'movie' | 'tv', tmdbId: number): Promise<MediaItem[]> {
+    const apiKey = await this.getActiveApiKey();
+    if (!apiKey || !tmdbId) return [];
+    try {
+      const url = `${TMDB_API_BASE}/${mediaType}/${tmdbId}/recommendations?api_key=${apiKey}&page=1`;
+      const res = await fetchWithTimeout(url).catch(() => null);
+      if (res && res.ok) {
+        const data = await res.json();
+        const items: MediaItem[] = (data.results || [])
+          .filter((r: any) => r.poster_path)
+          .slice(0, 15)
+          .map((r: any) => formatTmdbResult({ ...r, media_type: mediaType }));
+        items.forEach((it) => runtimeMediaCache.set(it.id, it));
+        return items;
+      }
+    } catch (e) {
+      console.warn('TMDB recommendations error:', e);
     }
     return [];
   },

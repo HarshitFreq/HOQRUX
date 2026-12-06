@@ -47,6 +47,7 @@ const KEYS = {
   IMDB_API_KEY: '@hoqrux_imdb_key_v1',
   MAL_CLIENT_ID: '@hoqrux_mal_key_v1',
   SETTINGS: '@hoqrux_settings_v1',
+  SPOILER_FREE_MODE: '@hoqrux_spoiler_free_v1',
   MEDIA_CACHE: '@hoqrux_media_cache_v1',
   RECENT_SEARCHES: '@hoqrux_recent_searches_v1',
 };
@@ -318,6 +319,24 @@ export const storageService = {
       await AsyncStorage.removeItem(KEYS.RECENT_SEARCHES);
     } catch (e) {
       console.error('Failed to clear recent searches', e);
+    }
+  },
+
+  // Spoiler-Free Mode
+  async getSpoilerFreeMode(): Promise<boolean> {
+    try {
+      const val = await AsyncStorage.getItem(KEYS.SPOILER_FREE_MODE);
+      return val === 'true';
+    } catch {
+      return false;
+    }
+  },
+
+  async setSpoilerFreeMode(enabled: boolean): Promise<void> {
+    try {
+      await AsyncStorage.setItem(KEYS.SPOILER_FREE_MODE, enabled ? 'true' : 'false');
+    } catch (e) {
+      console.error('Failed to save spoiler-free mode', e);
     }
   },
 };
