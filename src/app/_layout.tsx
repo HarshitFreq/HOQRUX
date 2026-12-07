@@ -7,6 +7,7 @@ import * as Notifications from 'expo-notifications';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { enableScreens } from 'react-native-screens';
 import { ThemeProvider, DarkTheme } from '@react-navigation/native';
+import { Analytics } from '@vercel/analytics/react';
 import { AuthProvider } from '../context/AuthContext';
 import { TrackingProvider } from '../context/TrackingContext';
 import { QuickActionProvider } from '../context/QuickActionContext';
@@ -155,6 +156,7 @@ export default function RootLayout() {
           </QuickActionProvider>
         </TrackingProvider>
       </AuthProvider>
+      {Platform.OS === 'web' && <Analytics />}
     </SafeAreaProvider>
   );
 }
