@@ -71,7 +71,7 @@ export default function TitleDetailScreen() {
   }, [id, resolveMediaItem]);
 
   const [item, setItem] = useState<MediaItem | null>(initialItem);
-  const [activeTab, setActiveTab] = useState<'overview' | 'episodes' | 'cast' | 'similar'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'episodes' | 'cast'>('overview');
   const [similarItems, setSimilarItems] = useState<MediaItem[]>([]);
   const [selectedSeasonNumber, setSelectedSeasonNumber] = useState(1);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
@@ -540,7 +540,7 @@ export default function TitleDetailScreen() {
             </View>
           </View>
 
-          {/* Clean Section Tabs (Overview · Episodes · Cast · Similar) */}
+          {/* Clean Section Tabs (Overview · Episodes · Cast) */}
           <View style={styles.seriesTabsContainer}>
             <TouchableOpacity
               onPress={() => {
@@ -594,22 +594,6 @@ export default function TitleDetailScreen() {
                   Cast
                 </Text>
                 {activeTab === 'cast' && <View style={styles.seriesTabLine} />}
-              </TouchableOpacity>
-            )}
-
-            {similarItems.length > 0 && (
-              <TouchableOpacity
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  setActiveTab('similar');
-                }}
-                style={[styles.seriesTabItem, activeTab === 'similar' && styles.seriesTabItemActive]}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.seriesTabText, activeTab === 'similar' && styles.seriesTabTextActive]}>
-                  Similar
-                </Text>
-                {activeTab === 'similar' && <View style={styles.seriesTabLine} />}
               </TouchableOpacity>
             )}
           </View>
@@ -743,30 +727,6 @@ export default function TitleDetailScreen() {
                         </Text>
                       ) : null}
                     </View>
-                  );
-                })}
-              </View>
-            </View>
-          )}
-
-          {/* TAB 4: SIMILAR TITLES */}
-          {activeTab === 'similar' && similarItems.length > 0 && (
-            <View style={styles.sectionContainer}>
-              <Text style={styles.sectionHeaderTitle}>More like this</Text>
-              <View style={styles.similarGrid}>
-                {similarItems.map((sim) => {
-                  const gridW = isDesktop
-                    ? 135
-                    : Math.floor((windowWidth - 32 - 20) / 3);
-                  return (
-                    <PosterCard
-                      key={sim.id}
-                      item={sim}
-                      width={gridW}
-                      showProgress={false}
-                      showBadges={true}
-                      style={{ marginRight: 0, marginBottom: 14 }}
-                    />
                   );
                 })}
               </View>
@@ -997,6 +957,28 @@ export default function TitleDetailScreen() {
               {selectedSeason?.episodes.map((ep) => (
                 <EpisodeItem key={ep.id} episode={ep} mediaItem={item} />
               ))}
+            </View>
+          )}
+
+          {/* Similar / More Like This Shelf at the very bottom */}
+          {similarItems.length > 0 && (
+            <View style={[styles.sectionContainer, { marginTop: 14 }]}>
+              <Text style={styles.sectionHeaderTitle}>More like this</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ paddingTop: 4 }}
+              >
+                {similarItems.map((sim) => (
+                  <PosterCard
+                    key={sim.id}
+                    item={sim}
+                    width={114}
+                    showProgress={false}
+                    style={{ marginRight: 10 }}
+                  />
+                ))}
+              </ScrollView>
             </View>
           )}
         </View>
