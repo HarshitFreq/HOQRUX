@@ -248,6 +248,7 @@ export default function TitleDetailScreen() {
         .getSeasonEpisodes(tmdbTvId, selectedSeasonNumber)
         .then((liveEpisodes) => {
           if (!isMounted || !liveEpisodes || liveEpisodes.length === 0) return;
+          let nextCached: MediaItem | null = null;
           setItem((prev) => {
             if (!prev || !prev.seasons) return prev;
             const updatedSeasons = prev.seasons.map((s) =>
@@ -255,10 +256,16 @@ export default function TitleDetailScreen() {
                 ? { ...s, episodes: liveEpisodes, episodeCount: liveEpisodes.length }
                 : s
             );
-            const updatedItem = { ...prev, seasons: updatedSeasons };
-            cacheMediaItem(updatedItem);
-            return updatedItem;
+            nextCached = { ...prev, seasons: updatedSeasons };
+            return nextCached;
           });
+          if (nextCached) {
+            setTimeout(() => {
+              if (isMounted && nextCached) {
+                cacheMediaItem(nextCached);
+              }
+            }, 0);
+          }
         })
         .catch(() => {});
     }
