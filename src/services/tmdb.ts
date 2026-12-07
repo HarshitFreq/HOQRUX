@@ -4,6 +4,7 @@ import { INITIAL_MEDIA_ITEMS } from './mockData';
 import { storageService } from './storage';
 import { API_CONFIG } from './api/config';
 import { resolveStreamingUrls } from '../utils/streamingLinks';
+import { isConcertFilm } from '../utils/mediaClassification';
 
 const TMDB_IMAGE_BASE = `${API_CONFIG.TMDB.IMAGE_BASE_URL}/`;
 const TMDB_API_BASE = API_CONFIG.TMDB.BASE_URL;
@@ -222,7 +223,8 @@ export const tmdbService = {
 
         const movies: MediaItem[] = (movieRes.results || [])
           .filter((r: any) => r.media_type !== 'person')
-          .map((r: any) => formatTmdbResult({ ...r, media_type: 'movie' }));
+          .map((r: any) => formatTmdbResult({ ...r, media_type: 'movie' }))
+          .filter((it: MediaItem) => genre?.toUpperCase() === 'MUSIC' || !isConcertFilm(it));
         const tvs: MediaItem[] = (tvRes.results || [])
           .filter((r: any) => r.media_type !== 'person')
           .map((r: any) => formatTmdbResult({ ...r, media_type: 'tv' }));
@@ -338,7 +340,8 @@ export const tmdbService = {
 
       const movies: MediaItem[] = (movieRes.results || [])
         .filter((r: any) => r.poster_path)
-        .map((r: any) => formatTmdbResult({ ...r, media_type: 'movie' }));
+        .map((r: any) => formatTmdbResult({ ...r, media_type: 'movie' }))
+        .filter((it: MediaItem) => !isConcertFilm(it));
       const tvs: MediaItem[] = (tvRes.results || [])
         .filter((r: any) => r.poster_path)
         .map((r: any) => formatTmdbResult({ ...r, media_type: 'tv' }));

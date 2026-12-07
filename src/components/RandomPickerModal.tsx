@@ -22,6 +22,7 @@ import { INITIAL_MEDIA_ITEMS } from '../services/mockData';
 import { useTracking } from '../context/TrackingContext';
 import { NativeTitleLogo } from './NativeTitleLogo';
 import { fetchTitleLogo, getCanonicalMediaType } from '../services/api/tmdbLogo';
+import { isConcertFilm } from '../utils/mediaClassification';
 
 type RandomScope = 'explore' | 'watchlist';
 type RandomFormat = 'all' | 'movie' | 'tv' | 'anime';
@@ -93,7 +94,9 @@ export const RandomPickerModal: React.FC<RandomPickerModalProps> = ({
   );
 
   const candidatePool = useMemo(() => {
-    const base = scope === 'watchlist' ? watchlistTitles : globalPool;
+    const base = (scope === 'watchlist' ? watchlistTitles : globalPool).filter(
+      (it) => !isConcertFilm(it)
+    );
     let byFormat = base;
     if (format === 'anime') {
       byFormat = base.filter(

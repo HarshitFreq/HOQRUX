@@ -205,6 +205,18 @@ export default function WelcomeScreen() {
             <Text style={styles.footerText}>
               HOQRUX • FREE • NO ADS • DATA FROM TMDB
             </Text>
+            <TouchableOpacity
+              onPress={() => {
+                feedback.tap();
+                router.push('/privacy');
+              }}
+              style={{ marginTop: 8 }}
+              activeOpacity={0.7}
+            >
+              <Text style={[styles.footerText, { textDecorationLine: 'underline' }]}>
+                PRIVACY POLICY
+              </Text>
+            </TouchableOpacity>
           </View>
         </View>
       </ScrollView>

@@ -17,6 +17,7 @@ import { tmdbService } from '../tmdb';
 import { INITIAL_MEDIA_ITEMS } from '../mockData';
 import { anilistService } from './anime/anilist';
 import { API_CONFIG } from './config';
+import { isConcertFilm } from '../../utils/mediaClassification';
 
 const TMDB_API_BASE = API_CONFIG.TMDB.BASE_URL;
 const TMDB_IMAGE_BASE = API_CONFIG.TMDB.IMAGE_BASE_URL;
@@ -272,19 +273,22 @@ export async function fetchHomeDiscovery(
       safeJson(upcomingRes),
     ]);
 
-    // Format items with w342 poster optimization
+    // Format items with w342 poster optimization (excluding concert films from narrative shelves)
     const trendingToday: MediaItem[] = (trendingJson.results || [])
       .filter((r: any) => r.media_type !== 'person')
-      .map((r: any) => formatDiscoveryItem(r));
+      .map((r: any) => formatDiscoveryItem(r))
+      .filter((it: MediaItem) => !isConcertFilm(it));
 
     const popularMovies: MediaItem[] = (popularJson.results || [])
-      .map((r: any) => formatDiscoveryItem(r, 'movie'));
+      .map((r: any) => formatDiscoveryItem(r, 'movie'))
+      .filter((it: MediaItem) => !isConcertFilm(it));
 
     const topRatedSeries: MediaItem[] = (topRatedJson.results || [])
       .map((r: any) => formatDiscoveryItem(r, 'tv'));
 
     const upcomingReleases: MediaItem[] = (upcomingJson.results || [])
-      .map((r: any) => formatDiscoveryItem(r, 'movie'));
+      .map((r: any) => formatDiscoveryItem(r, 'movie'))
+      .filter((it: MediaItem) => !isConcertFilm(it));
 
     // Top 5 trending items for Auto-Rotating Hero Carousel
     const heroCarousel = trendingToday.slice(0, 5);

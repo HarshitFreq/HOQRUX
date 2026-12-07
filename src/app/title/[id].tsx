@@ -33,6 +33,7 @@ import { FranchiseCollectionCard } from '../../components/FranchiseCollectionCar
 import { PosterCard } from '../../components/PosterCard';
 import { trailerService } from '../../services/trailerService';
 import { INITIAL_MEDIA_ITEMS } from '../../services/mockData';
+import { isConcertFilm } from '../../utils/mediaClassification';
 import { computeCountdown } from '../../services/airingCalendarService';
 
 export default function TitleDetailScreen() {
@@ -341,6 +342,8 @@ export default function TitleDetailScreen() {
 
   const mediaTypeLabel = isSeries
     ? (item.type === 'anime' ? 'ANIME SERIES' : 'SERIES')
+    : isConcertFilm(item)
+    ? 'CONCERT FILM'
     : (item.type === 'anime' ? 'ANIME FILM' : 'FILM');
 
   const totalEpisodesCount = item.totalEpisodes || (item.seasons ? item.seasons.reduce((acc, s) => acc + s.episodes.length, 0) : 0);

@@ -7,6 +7,7 @@ import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { useTracking } from '../context/TrackingContext';
 import { useQuickActions } from '../context/QuickActionContext';
+import { isConcertFilm } from '../utils/mediaClassification';
 
 interface PosterCardProps {
   item: MediaItem;
@@ -159,7 +160,13 @@ export const PosterCard: React.FC<PosterCardProps> = memo(({
             allowFontScaling={true}
             maxFontSizeMultiplier={1.2}
           >
-            {item.type === 'tv' ? 'SERIES' : item.type === 'anime' ? 'ANIME' : 'FILM'}
+            {isConcertFilm(item)
+              ? 'CONCERT'
+              : item.type === 'tv'
+              ? 'SERIES'
+              : item.type === 'anime'
+              ? 'ANIME'
+              : 'FILM'}
           </Text>
         </View>
       </View>
