@@ -93,7 +93,16 @@ export default function ListsScreen() {
             <View
               style={[
                 styles.accentIndicator,
-                { backgroundColor: list.accentColor || colors.accent },
+                {
+                  backgroundColor:
+                    list.id === 'list-watching'
+                      ? '#FF2A2A'
+                      : list.id === 'list-watchlist'
+                      ? '#B91C1C'
+                      : list.id === 'list-completed'
+                      ? '#7F1D1D'
+                      : '#DC2626',
+                },
               ]}
             />
             <Text style={styles.listTitle}>{list.name.toUpperCase()}</Text>

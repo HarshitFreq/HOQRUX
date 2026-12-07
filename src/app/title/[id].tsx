@@ -1057,7 +1057,16 @@ export default function TitleDetailScreen() {
                       <View
                         style={[
                           styles.watchlistDot,
-                          { backgroundColor: wl.accentColor || colors.accent },
+                          {
+                            backgroundColor:
+                              wl.id === 'list-watching'
+                                ? '#FF2A2A'
+                                : wl.id === 'list-watchlist'
+                                ? '#B91C1C'
+                                : wl.id === 'list-completed'
+                                ? '#7F1D1D'
+                                : '#DC2626',
+                          },
                         ]}
                       />
                       <Text style={styles.watchlistSelectName}>{wl.name}</Text>

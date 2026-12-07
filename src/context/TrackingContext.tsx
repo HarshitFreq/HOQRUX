@@ -819,7 +819,7 @@ export const TrackingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [tracking, resolveMediaItem, history, persistTracking, persistHistory]);
 
   // Custom Watchlist actions
-  const createWatchlist = useCallback(async (name: string, description: string, accentColor = '#10B981'): Promise<Watchlist> => {
+  const createWatchlist = useCallback(async (name: string, description: string, accentColor = '#FF2A2A'): Promise<Watchlist> => {
     const newList: Watchlist = {
       id: `list-${Date.now()}`,
       name,

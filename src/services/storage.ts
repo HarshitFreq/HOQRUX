@@ -7,7 +7,7 @@ export const DEFAULT_SYSTEM_WATCHLISTS: Watchlist[] = [
     name: 'Watching',
     description: 'Series and films currently in active rotation',
     isCustom: false,
-    accentColor: '#10B981',
+    accentColor: '#FF2A2A',
     titleIds: [],
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -17,7 +17,7 @@ export const DEFAULT_SYSTEM_WATCHLISTS: Watchlist[] = [
     name: 'Want to Watch',
     description: 'Priority queue for upcoming titles to explore',
     isCustom: false,
-    accentColor: '#6366F1',
+    accentColor: '#B91C1C',
     titleIds: [],
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -27,7 +27,7 @@ export const DEFAULT_SYSTEM_WATCHLISTS: Watchlist[] = [
     name: 'Completed',
     description: 'Finished films and completed series runs',
     isCustom: false,
-    accentColor: '#F59E0B',
+    accentColor: '#7F1D1D',
     titleIds: [],
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -79,7 +79,15 @@ export const storageService = {
     try {
       const data = await AsyncStorage.getItem(KEYS.WATCHLISTS);
       if (data) {
-        return JSON.parse(data);
+        const parsed: Watchlist[] = JSON.parse(data);
+        const systemColorMap: Record<string, string> = {
+          'list-watching': '#FF2A2A',
+          'list-watchlist': '#B91C1C',
+          'list-completed': '#7F1D1D',
+        };
+        return parsed.map((l) =>
+          systemColorMap[l.id] ? { ...l, accentColor: systemColorMap[l.id] } : l
+        );
       }
       await AsyncStorage.setItem(KEYS.WATCHLISTS, JSON.stringify(DEFAULT_SYSTEM_WATCHLISTS));
       return DEFAULT_SYSTEM_WATCHLISTS;
