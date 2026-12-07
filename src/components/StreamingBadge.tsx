@@ -1,5 +1,5 @@
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, Linking, View, Platform } from 'react-native';
+import { TouchableOpacity, Text, StyleSheet, Linking, Platform } from 'react-native';
 import { StreamingProvider } from '../services/types';
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
