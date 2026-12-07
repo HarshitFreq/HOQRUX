@@ -891,7 +891,7 @@ export default function TitleDetailScreen() {
                 >
                   <Ionicons
                     name={isEntireSeasonWatched ? 'close-circle-outline' : 'checkmark-done'}
-                    size={13}
+                    size={11}
                     color={isEntireSeasonWatched ? colors.textMuted : colors.accent}
                   />
                   <Text
@@ -1844,13 +1844,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 10,
     marginTop: 4,
   },
   seasonStatusText: {
     fontFamily: typography.fontMedium,
-    color: colors.textSecondary,
-    fontSize: 12,
+    color: colors.textMuted,
+    fontSize: 10.5,
   },
   seasonActionsGroup: {
     flexDirection: 'row',
@@ -1878,22 +1878,22 @@ const styles = StyleSheet.create({
   markSeasonBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingVertical: 6,
-    paddingHorizontal: 11,
-    borderRadius: 4,
-    backgroundColor: 'rgba(255, 42, 42, 0.1)',
+    gap: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 3,
+    backgroundColor: 'rgba(255, 42, 42, 0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 42, 42, 0.35)',
+    borderColor: 'rgba(255, 42, 42, 0.25)',
   },
   markSeasonBtnClear: {
     backgroundColor: colors.surface,
-    borderColor: colors.borderLight,
+    borderColor: colors.border,
   },
   markSeasonText: {
     fontFamily: typography.fontBold,
     color: colors.accent,
-    fontSize: 11.5,
+    fontSize: 10,
     includeFontPadding: false,
   },
   markSeasonTextClear: {
