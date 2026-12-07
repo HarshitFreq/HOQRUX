@@ -48,7 +48,8 @@
           "color": "#E50914",
           "defaultChannel": "release-radar"
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "extra": {
       "router": {

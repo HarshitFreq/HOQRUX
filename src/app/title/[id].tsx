@@ -536,6 +536,18 @@ export default function TitleDetailScreen() {
                   <Text style={styles.minimalPillText}>Trailer</Text>
                 </TouchableOpacity>
 
+                <TouchableOpacity
+                  style={styles.minimalPill}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    setIsShareModalOpen(true);
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="share-outline" size={13} color={colors.textSecondary} />
+                  <Text style={styles.minimalPillText}>Share</Text>
+                </TouchableOpacity>
+
                 {tracking?.status === 'completed' && (
                   <TouchableOpacity
                     style={[styles.minimalPill, (tracking.rewatchCount || 0) > 0 && styles.minimalPillActive]}
