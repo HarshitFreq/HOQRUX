@@ -197,18 +197,15 @@ export default function TitleDetailScreen() {
       tmdbService
         .getSeasonEpisodes(tmdbTvId, selectedSeasonNumber)
         .then((liveEpisodes) => {
-          if (isMounted && liveEpisodes && liveEpisodes.length > 0) {
-            setItem((prev) => {
-              if (!prev || !prev.seasons) return prev;
-              const updatedSeasons = prev.seasons.map((s) =>
-                s.seasonNumber === selectedSeasonNumber
-                  ? { ...s, episodes: liveEpisodes, episodeCount: liveEpisodes.length }
-                  : s
-              );
-              const updatedItem = { ...prev, seasons: updatedSeasons };
-              cacheMediaItem(updatedItem);
-              return updatedItem;
-            });
+          if (isMounted && liveEpisodes && liveEpisodes.length > 0 && item.seasons) {
+            const updatedSeasons = item.seasons.map((s) =>
+              s.seasonNumber === selectedSeasonNumber
+                ? { ...s, episodes: liveEpisodes, episodeCount: liveEpisodes.length }
+                : s
+            );
+            const updatedItem = { ...item, seasons: updatedSeasons };
+            setItem(updatedItem);
+            cacheMediaItem(updatedItem);
           }
         })
         .catch(() => {});
@@ -282,16 +279,13 @@ export default function TitleDetailScreen() {
     if (hasPlaceholders && tmdbTvId) {
       try {
         const liveEpisodes = await tmdbService.getSeasonEpisodes(tmdbTvId, seasonNum);
-        if (liveEpisodes && liveEpisodes.length > 0 && item) {
-          setItem((prev) => {
-            if (!prev || !prev.seasons) return prev;
-            const updatedSeasons = prev.seasons.map((s) =>
-              s.seasonNumber === seasonNum ? { ...s, episodes: liveEpisodes, episodeCount: liveEpisodes.length } : s
-            );
-            const updatedItem = { ...prev, seasons: updatedSeasons };
-            cacheMediaItem(updatedItem);
-            return updatedItem;
-          });
+        if (liveEpisodes && liveEpisodes.length > 0 && item?.seasons) {
+          const updatedSeasons = item.seasons.map((s) =>
+            s.seasonNumber === seasonNum ? { ...s, episodes: liveEpisodes, episodeCount: liveEpisodes.length } : s
+          );
+          const updatedItem = { ...item, seasons: updatedSeasons };
+          setItem(updatedItem);
+          cacheMediaItem(updatedItem);
         }
       } catch {
         // keep current
