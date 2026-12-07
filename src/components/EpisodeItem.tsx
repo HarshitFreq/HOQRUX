@@ -27,17 +27,19 @@ export const EpisodeItem: React.FC<EpisodeItemProps> = memo(({ episode, mediaIte
   const handleToggle = useCallback(() => {
     if (!isWatched) {
       feedback.success();
+      // Log this episode and all prior unwatched episodes up to here in one tap
+      markEpisodesUpTo(mediaItem, episode.seasonNumber, episode.episodeNumber, true);
     } else {
       feedback.toggle();
+      toggleEpisodeWatched(
+        mediaItem,
+        episode.seasonNumber,
+        episode.episodeNumber,
+        episode.title,
+        episode.runtime
+      );
     }
-    toggleEpisodeWatched(
-      mediaItem,
-      episode.seasonNumber,
-      episode.episodeNumber,
-      episode.title,
-      episode.runtime
-    );
-  }, [isWatched, mediaItem, episode, toggleEpisodeWatched]);
+  }, [isWatched, mediaItem, episode, markEpisodesUpTo, toggleEpisodeWatched]);
 
   const epNumStr = episode.episodeNumber < 10 ? `0${episode.episodeNumber}` : `${episode.episodeNumber}`;
 
