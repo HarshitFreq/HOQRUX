@@ -29,10 +29,7 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
   {
     matchRegex: /prime|amazon/i,
     badgeColor: '#00A8E1',
-    getWebUrl: (q, type) =>
-      type === 'rent' || type === 'buy'
-        ? `https://www.amazon.com/s?k=${q}&i=instant-video`
-        : `https://www.amazon.com/s?k=${q}&i=prime-instant-video`,
+    getWebUrl: (q) => `https://www.primevideo.com/search/ref=atv_nb_sr?phrase=${q}`,
     getAppUrl: (q) => `primevideo://search?query=${q}`,
   },
   {
@@ -82,6 +79,21 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
     badgeColor: '#0C1826',
     getWebUrl: (q) => `https://www.hotstar.com/in/explore?search_query=${q}`,
     getAppUrl: (q) => `hotstar://search?q=${q}`,
+  },
+  {
+    matchRegex: /sony\s*liv/i,
+    badgeColor: '#1E1E26',
+    getWebUrl: (q) => `https://www.sonyliv.com/search/${q}`,
+  },
+  {
+    matchRegex: /zee\s*5/i,
+    badgeColor: '#8230C6',
+    getWebUrl: (q) => `https://www.zee5.com/search?q=${q}`,
+  },
+  {
+    matchRegex: /lionsgate/i,
+    badgeColor: '#1E1E26',
+    getWebUrl: (q) => `https://www.lionsgateplay.com/search?q=${q}`,
   },
   {
     matchRegex: /youtube/i,

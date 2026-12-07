@@ -650,13 +650,17 @@ export default function TitleDetailScreen() {
               {/* Where to Watch */}
               <View style={styles.sectionContainer}>
                 <Text style={styles.sectionHeaderTitle}>Where to Watch</Text>
-                <View style={styles.providersRow}>
-                  {(item.providers || tmdbService.generateFallbackProviders(item.title)).map(
-                    (prov) => (
+                {item.providers && item.providers.length > 0 ? (
+                  <View style={styles.providersRow}>
+                    {item.providers.map((prov) => (
                       <StreamingBadge key={prov.id} provider={prov} mediaTitle={item.title} />
-                    )
-                  )}
-                </View>
+                    ))}
+                  </View>
+                ) : (
+                  <Text style={styles.emptyReviewPrompt}>
+                    Not currently streaming in your region.
+                  </Text>
+                )}
               </View>
 
               {/* Franchise & Collection Order (Chronological Timeline) */}

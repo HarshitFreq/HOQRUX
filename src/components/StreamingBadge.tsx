@@ -4,7 +4,7 @@ import { StreamingProvider } from '../services/types';
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { feedback } from '../utils/feedback';
-import { resolveStreamingUrls, isDirectStreamingUrl } from '../utils/streamingLinks';
+import { resolveStreamingUrls } from '../utils/streamingLinks';
 
 interface StreamingBadgeProps {
   provider: StreamingProvider;
@@ -17,17 +17,10 @@ export const StreamingBadge: React.FC<StreamingBadgeProps> = ({
   mediaTitle = '',
   compact = false,
 }) => {
-  // Validate or resolve direct platform URL on the fly
+  // Always resolve fresh platform search URLs from provider name & title
   const resolved = React.useMemo(() => {
-    if (isDirectStreamingUrl(provider.webUrl)) {
-      return {
-        webUrl: provider.webUrl!,
-        appUrl: provider.appUrl,
-        badgeColor: provider.badgeColor || '#1A1A24',
-      };
-    }
     return resolveStreamingUrls(provider.name, mediaTitle, provider.type);
-  }, [provider.name, provider.webUrl, provider.appUrl, provider.type, provider.badgeColor, mediaTitle]);
+  }, [provider.name, provider.type, mediaTitle]);
 
   const handlePress = async () => {
     feedback.tap();

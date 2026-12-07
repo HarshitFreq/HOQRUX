@@ -471,11 +471,13 @@ export const tmdbService = {
       }
 
       try {
+        const savedRegion = await storageService.getTop10Region();
+        const watchRegion = savedRegion && savedRegion !== 'GLOBAL' ? savedRegion : 'IN';
         const url = `${TMDB_API_BASE}/${mediaType}/${cleanId}?api_key=${apiKey}&append_to_response=credits,videos,watch/providers`;
         const res = await fetchWithTimeout(url).catch(() => null);
         if (res && res.ok) {
           const data = await res.json();
-          const item = formatTmdbDetails(data, mediaType);
+          const item = formatTmdbDetails(data, mediaType, watchRegion);
           
           // If TV show, build seasons structure directly from TMDb metadata without hammering the network
           if (mediaType === 'tv') {
@@ -753,14 +755,14 @@ function formatTmdbResult(r: any): MediaItem {
   };
 }
 
-function formatTmdbDetails(d: any, mediaType: 'movie' | 'tv'): MediaItem {
+function formatTmdbDetails(d: any, mediaType: 'movie' | 'tv', watchRegion = 'IN'): MediaItem {
   const isMovie = mediaType === 'movie';
   const id = `${mediaType}-${d.id}`;
   const releaseDate = d.release_date || d.first_air_date || '2024-01-01';
   const releaseYear = parseInt(releaseDate.slice(0, 4), 10) || 2024;
 
   const providers: StreamingProvider[] = [];
-  const usProviders = d['watch/providers']?.results?.US;
+  const regionProviders = d['watch/providers']?.results?.[watchRegion];
   const titleName = d.title || d.name || '';
   const seenProviders = new Set<string>();
 
@@ -769,7 +771,7 @@ function formatTmdbDetails(d: any, mediaType: 'movie' | 'tv'): MediaItem {
     for (const p of list) {
       if (providers.length >= limit) break;
       const name = p.provider_name || 'Stream';
-      const key = name.toLowerCase();
+      const key = `${name.toLowerCase()}-${type}`;
       if (!seenProviders.has(key)) {
         seenProviders.add(key);
         const resolved = resolveStreamingUrls(name, titleName, type);
@@ -785,12 +787,12 @@ function formatTmdbDetails(d: any, mediaType: 'movie' | 'tv'): MediaItem {
     }
   };
 
-  addProviders(usProviders?.flatrate, 'stream', 4);
+  addProviders(regionProviders?.flatrate, 'stream', 4);
   if (providers.length < 4) {
-    addProviders(usProviders?.rent, 'rent', 4);
+    addProviders(regionProviders?.rent, 'rent', 4);
   }
   if (providers.length < 4) {
-    addProviders(usProviders?.buy, 'buy', 4);
+    addProviders(regionProviders?.buy, 'buy', 4);
   }
 
   const directors = isMovie
@@ -875,7 +877,7 @@ function formatTmdbDetails(d: any, mediaType: 'movie' | 'tv'): MediaItem {
     directors,
     composer,
     cast,
-    providers: providers.length > 0 ? providers : tmdbService.generateFallbackProviders(d.title || d.name),
+    providers,
     totalEpisodes: !isMovie ? d.number_of_episodes : undefined,
     trailerKey,
     trailerUrl,
