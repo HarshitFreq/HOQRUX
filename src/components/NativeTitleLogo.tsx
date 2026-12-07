@@ -83,6 +83,7 @@ export const NativeTitleLogo: React.FC<NativeTitleLogoProps> = ({
   const [svgFallbackTriggered, setSvgFallbackTriggered] = useState(false);
   const [prevId, setPrevId] = useState(id);
   const [prevMediaType, setPrevMediaType] = useState(mediaType);
+  const [containerWidth, setContainerWidth] = useState<number>(isHero ? 320 : 230);
 
   // Animation values: initialized at 1 so logos are never invisible
   const [opacityAnim] = useState(() => new Animated.Value(1));
@@ -199,19 +200,35 @@ export const NativeTitleLogo: React.FC<NativeTitleLogoProps> = ({
     }
   }, [activeUrl, svgFallbackTriggered]);
 
-  // Fallback condition:
-  // Render fallback title only when:
-  // 1. Image loading failed (<Image onError>)
-  // 2. OR fetchTitleLogo finished and confirmed no logo exists (activeUrl === null && !isPending)
-  // 3. OR fetch failed and no valid URL exists
-  const shouldShowFallback = imageLoadFailed || (activeUrl === null && !isPending) || (hasError && !activeUrl);
+  // Compute exact proportional logo box that never overflows containerWidth or maxHeight
+  const ar = effectiveAspectRatio || 2.8;
+  const maxH = adaptiveSizing.height;
+  const targetWidth = Math.min(maxH * ar, containerWidth);
+  const targetHeight = targetWidth / ar;
+
+  // Fallback to crisp text when PNG logo is missing, fails, OR is too wide/short for the screen column
+  const isTooWideForContainer =
+    Boolean(effectiveAspectRatio) &&
+    ((!isHero && !maxHeight && effectiveAspectRatio! > 4.0) ||
+      (isHero && effectiveAspectRatio! > 5.8) ||
+      (!maxHeight && targetHeight < 26));
+
+  const shouldShowFallback =
+    imageLoadFailed ||
+    (activeUrl === null && !isPending) ||
+    (hasError && !activeUrl) ||
+    isTooWideForContainer;
 
   if (shouldShowFallback || !activeUrl) {
     return (
       <View
+        onLayout={(e) => {
+          const w = e.nativeEvent.layout.width;
+          if (w > 40) setContainerWidth(w);
+        }}
         style={[
           styles.container,
-          { maxWidth: adaptiveSizing.maxWidth },
+          { width: '100%' },
           containerStyle,
         ]}
       >
@@ -237,9 +254,13 @@ export const NativeTitleLogo: React.FC<NativeTitleLogoProps> = ({
 
   return (
     <Animated.View
+      onLayout={(e) => {
+        const w = e.nativeEvent.layout.width;
+        if (w > 40) setContainerWidth(w);
+      }}
       style={[
         styles.container,
-        { maxWidth: adaptiveSizing.maxWidth },
+        { width: '100%' },
         containerStyle,
         { opacity: opacityAnim, transform: [{ scale: scaleAnim }] },
       ]}
@@ -247,12 +268,8 @@ export const NativeTitleLogo: React.FC<NativeTitleLogoProps> = ({
       {isSvg ? (
         <SvgUri
           uri={activeUrl}
-          width={
-            effectiveAspectRatio
-              ? Math.min(adaptiveSizing.height * effectiveAspectRatio, 340)
-              : 260
-          }
-          height={adaptiveSizing.height}
+          width={targetWidth}
+          height={targetHeight}
           onLoad={triggerEntrance}
           onError={handleSvgError}
         />
@@ -262,8 +279,8 @@ export const NativeTitleLogo: React.FC<NativeTitleLogoProps> = ({
           style={[
             styles.pngLogo,
             {
-              height: adaptiveSizing.height,
-              aspectRatio: effectiveAspectRatio || 3.2,
+              width: targetWidth,
+              height: targetHeight,
             },
           ]}
           resizeMode="contain"
