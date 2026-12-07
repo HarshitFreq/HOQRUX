@@ -775,7 +775,7 @@ export default function TitleDetailScreen() {
                   </View>
                   <View style={styles.nextUpLeft}>
                     <View style={styles.nextUpTag}>
-                      <Text style={styles.nextUpTagText}>NEXT UP TO LOG</Text>
+                      <Text style={styles.nextUpTagText}>NEXT EPISODE</Text>
                     </View>
                     <Text style={styles.nextUpTitle} numberOfLines={1}>
                       S{nextUnwatchedEpisode.seasonNumber} · E
@@ -803,10 +803,8 @@ export default function TitleDetailScreen() {
                     }}
                     activeOpacity={0.8}
                   >
-                    <Ionicons name="checkmark-sharp" size={13} color="#FFFFFF" />
-                    <Text style={styles.nextUpLogBtnText}>
-                      LOG E{nextUnwatchedEpisode.episodeNumber}
-                    </Text>
+                    <Ionicons name="checkmark" size={14} color="#FFFFFF" />
+                    <Text style={styles.nextUpLogBtnText}>+1 Ep</Text>
                   </TouchableOpacity>
                 </View>
               )}
@@ -909,48 +907,33 @@ export default function TitleDetailScreen() {
                 </ScrollView>
               )}
 
-              {/* Season Toolbar & Batch Log Trigger */}
+              {/* Clean Season Toolbar */}
               <View style={styles.seasonActionBar}>
                 <Text style={styles.seasonStatusText}>
-                  Season {selectedSeasonNumber} • {selectedSeason?.episodes.length || 0} Episodes
+                  Season {selectedSeasonNumber} · {selectedSeason?.episodes.length || 0} episodes
                 </Text>
-                <View style={styles.seasonActionsGroup}>
-                  <TouchableOpacity
-                    onPress={() => {
-                      setBatchSeasonNumber(selectedSeasonNumber);
-                      setBatchEpisodeNumber(1);
-                      setIsBatchModalOpen(true);
-                    }}
-                    style={styles.batchLogTriggerBtn}
-                    activeOpacity={0.7}
-                  >
-                    <Ionicons name="play-forward-outline" size={11} color={colors.accent} />
-                    <Text style={styles.batchLogTriggerText}>LOG UP TO...</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    onPress={handleToggleCurrentSeasonWatched}
+                <TouchableOpacity
+                  onPress={handleToggleCurrentSeasonWatched}
+                  style={[
+                    styles.markSeasonBtn,
+                    isEntireSeasonWatched && styles.markSeasonBtnClear,
+                  ]}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons
+                    name={isEntireSeasonWatched ? 'close-circle-outline' : 'checkmark-done'}
+                    size={13}
+                    color={isEntireSeasonWatched ? colors.textMuted : colors.accent}
+                  />
+                  <Text
                     style={[
-                      styles.markSeasonBtn,
-                      isEntireSeasonWatched && styles.markSeasonBtnClear,
+                      styles.markSeasonText,
+                      isEntireSeasonWatched && styles.markSeasonTextClear,
                     ]}
-                    activeOpacity={0.7}
                   >
-                    <Ionicons
-                      name={isEntireSeasonWatched ? 'close-circle-outline' : 'checkmark-done'}
-                      size={13}
-                      color={isEntireSeasonWatched ? colors.textMuted : colors.accent}
-                    />
-                    <Text
-                      style={[
-                        styles.markSeasonText,
-                        isEntireSeasonWatched && styles.markSeasonTextClear,
-                      ]}
-                    >
-                      {isEntireSeasonWatched ? 'Clear Season' : 'Mark All Done'}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
+                    {isEntireSeasonWatched ? 'Clear season' : 'Mark season watched'}
+                  </Text>
+                </TouchableOpacity>
               </View>
 
               {/* Episode Checklist */}

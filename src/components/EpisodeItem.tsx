@@ -140,30 +140,27 @@ export const EpisodeItem: React.FC<EpisodeItemProps> = memo(({ episode, mediaIte
               }}
               activeOpacity={0.8}
             >
-              <Ionicons name="play-forward-sharp" size={11} color={colors.accent} />
+              <Ionicons name="play-forward-outline" size={12} color={colors.accent} />
               <Text style={styles.batchLogBtnText}>
-                WATCHED UP TO HERE (S{episode.seasonNumber}:E{epNumStr})
+                Mark watched up to E{epNumStr}
               </Text>
             </TouchableOpacity>
           </View>
         )}
       </TouchableOpacity>
 
-      {/* Right Quick Action Button (LOG / DONE) */}
+      {/* Right Quick Checkmark Toggle */}
       <TouchableOpacity
         activeOpacity={0.75}
         onPress={handleToggle}
-        hitSlop={{ top: 10, bottom: 10, left: 8, right: 10 }}
-        style={[styles.actionBtn, isWatched ? styles.actionBtnDone : styles.actionBtnLog]}
+        hitSlop={{ top: 12, bottom: 12, left: 10, right: 12 }}
+        style={[styles.checkCircle, isWatched && styles.checkCircleDone]}
       >
         <Ionicons
-          name={isWatched ? 'checkmark-sharp' : 'checkmark-outline'}
-          size={12}
-          color={isWatched ? '#FFFFFF' : colors.textSecondary}
+          name="checkmark"
+          size={14}
+          color={isWatched ? '#FFFFFF' : colors.textMuted}
         />
-        <Text style={[styles.actionBtnText, isWatched ? styles.actionTextDone : styles.actionTextLog]}>
-          {isWatched ? 'DONE' : 'LOG'}
-        </Text>
       </TouchableOpacity>
     </View>
   );
@@ -303,6 +300,21 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontBody,
     lineHeight: 15,
     marginTop: 2,
+  },
+  checkCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: colors.borderLight,
+    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 10,
+  },
+  checkCircleDone: {
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
   },
   actionBtn: {
     flexDirection: 'row',
