@@ -1,8 +1,14 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Text, Platform, useWindowDimensions } from 'react-native';
+import { Text, View, StyleSheet, Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BlurView } from 'expo-blur';
+import {
+  GlassView,
+  isLiquidGlassAvailable,
+  isGlassEffectAPIAvailable,
+} from 'expo-glass-effect';
 import { feedback } from '../../utils/feedback';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
@@ -14,10 +20,10 @@ function createTabLabel(label: string) {
         numberOfLines={1}
         style={{
           fontFamily: typography.fontBold,
-          fontSize: 10,
-          lineHeight: 13,
+          fontSize: 9.5,
+          lineHeight: 12,
           color: focused ? '#FFFFFF' : '#9E9EAA',
-          letterSpacing: 0.8,
+          letterSpacing: 0.6,
           includeFontPadding: false,
           marginTop: 2,
           textAlign: 'center',
@@ -32,16 +38,64 @@ function createTabLabel(label: string) {
   return TabLabel;
 }
 
+function LiquidGlassTabBackground() {
+  const canUseNativeLiquidGlass =
+    Platform.OS === 'ios' &&
+    isLiquidGlassAvailable() &&
+    isGlassEffectAPIAvailable();
+
+  if (canUseNativeLiquidGlass) {
+    return (
+      <GlassView
+        style={StyleSheet.absoluteFill}
+        glassEffectStyle="regular"
+        colorScheme="dark"
+        tintColor="rgba(12, 12, 16, 0.45)"
+        isInteractive
+      />
+    );
+  }
+
+  if (Platform.OS === 'web') {
+    return (
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            backgroundColor: 'rgba(14, 14, 18, 0.72)',
+            backdropFilter: 'blur(24px) saturate(180%)',
+            WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+          } as any,
+        ]}
+      />
+    );
+  }
+
+  return (
+    <BlurView
+      intensity={55}
+      tint="dark"
+      experimentalBlurMethod="dimezisBlurView"
+      style={[
+        StyleSheet.absoluteFill,
+        { backgroundColor: 'rgba(12, 12, 16, 0.62)' },
+      ]}
+    />
+  );
+}
+
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const bottomInset = insets.bottom || 0;
   const isWeb = Platform.OS === 'web';
   const isDesktop = isWeb && windowWidth >= 768;
-  const webBottomPadding = isDesktop ? 6 : 'max(env(safe-area-inset-bottom, 0px), 16px)';
-  const webBarHeight = isDesktop ? 60 : 'calc(52px + max(env(safe-area-inset-bottom, 0px), 16px))';
-  // Compact Swiss Brutalist tab bar: 56px content height + safe area bottom inset
-  const barHeight = 56 + bottomInset;
+
+  const floatingBottom = isWeb
+    ? isDesktop
+      ? 20
+      : ('max(env(safe-area-inset-bottom, 0px), 14px)' as any)
+    : Math.max(bottomInset, 12);
 
   return (
     <Tabs
@@ -57,38 +111,38 @@ export default function TabLayout() {
         tabBarLabelPosition: 'below-icon',
         tabBarActiveTintColor: '#FFFFFF',
         tabBarInactiveTintColor: '#9E9EAA',
+        tabBarBackground: () => <LiquidGlassTabBackground />,
         tabBarStyle: {
-          backgroundColor: colors.void,
-          borderTopColor: colors.border,
-          borderTopWidth: 1,
-          height: isWeb ? (webBarHeight as any) : barHeight,
-          paddingTop: 5,
-          paddingBottom: isWeb ? (webBottomPadding as any) : bottomInset,
-          elevation: 0,
+          position: 'absolute',
+          bottom: floatingBottom,
+          left: isDesktop ? 0 : 16,
+          right: isDesktop ? 0 : 16,
           ...(isDesktop
             ? {
-                position: 'absolute',
-                bottom: 20,
-                left: 0,
-                right: 0,
                 marginHorizontal: 'auto',
-                maxWidth: 540,
+                maxWidth: 480,
                 width: '90%',
-                borderRadius: 28,
-                borderWidth: 1,
-                borderColor: colors.border,
-                overflow: 'hidden',
-                shadowColor: '#000000',
-                shadowOffset: { width: 0, height: 10 },
-                shadowOpacity: 0.5,
-                shadowRadius: 20,
               }
             : {}),
+          height: 60,
+          paddingTop: 6,
+          paddingBottom: 6,
+          borderRadius: 30,
+          backgroundColor: 'transparent',
+          borderTopWidth: 1,
+          borderWidth: 1,
+          borderColor: 'rgba(255, 255, 255, 0.14)',
+          overflow: 'hidden',
+          elevation: 10,
+          shadowColor: '#000000',
+          shadowOffset: { width: 0, height: 10 },
+          shadowOpacity: 0.55,
+          shadowRadius: 20,
         },
         tabBarItemStyle: {
           justifyContent: 'center',
           alignItems: 'center',
-          height: 46,
+          height: 48,
         },
       }}
     >

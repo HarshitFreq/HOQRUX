@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   contentContainer: {
-    paddingBottom: Platform.OS === 'web' ? 84 : 24,
+    paddingBottom: 100,
     paddingTop: 8,
   },
   contentContainerDesktop: {
