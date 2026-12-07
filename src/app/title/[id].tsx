@@ -809,73 +809,42 @@ export default function TitleDetailScreen() {
                 </View>
               )}
 
-              {/* Release Radar: Upcoming Broadcast Banner */}
-              {isSeries && item.nextEpisodeToAir && (
-                <View style={styles.upcomingBroadcastCard}>
-                  <View style={styles.upcomingBroadcastTop}>
-                    <View style={styles.broadcastLeft}>
-                      <View style={styles.broadcastDot} />
-                      <Text style={styles.broadcastLabel}>RELEASE RADAR // NEXT BROADCAST</Text>
-                    </View>
-                    {item.network ? (
-                      <View style={styles.broadcastNetworkPill}>
-                        <Text style={styles.broadcastNetworkText}>{item.network.toUpperCase()}</Text>
-                      </View>
-                    ) : null}
-                  </View>
-
-                  <View style={styles.broadcastDetailsRow}>
-                    <View style={styles.broadcastInfoCol}>
-                      <Text style={styles.broadcastEpisodeText} numberOfLines={1}>
-                        S{item.nextEpisodeToAir.seasonNumber < 10 ? `0${item.nextEpisodeToAir.seasonNumber}` : item.nextEpisodeToAir.seasonNumber} • E{item.nextEpisodeToAir.episodeNumber < 10 ? `0${item.nextEpisodeToAir.episodeNumber}` : item.nextEpisodeToAir.episodeNumber} {item.nextEpisodeToAir.title ? `"${item.nextEpisodeToAir.title}"` : ''}
-                      </Text>
-                      <Text style={styles.broadcastDateText}>
-                        {new Date(item.nextEpisodeToAir.airDate + 'T00:00:00').toLocaleDateString('en-US', {
-                          weekday: 'short',
-                          month: 'short',
-                          day: 'numeric',
-                          year: 'numeric',
-                        })}
-                      </Text>
-                    </View>
-
-                    {(() => {
-                      const countdown = computeCountdown(item.nextEpisodeToAir.airDate);
-                      return (
-                        <View
-                          style={[
-                            styles.broadcastCountdownPill,
-                            {
-                              borderColor: countdown.badgeColor,
-                              backgroundColor:
-                                countdown.daysUntil === 0
-                                  ? 'rgba(229, 9, 20, 0.15)'
-                                  : countdown.daysUntil === 1
-                                  ? 'rgba(245, 158, 11, 0.15)'
-                                  : 'rgba(59, 130, 246, 0.15)',
-                            },
-                          ]}
-                        >
-                          <Text style={[styles.broadcastCountdownText, { color: countdown.badgeColor }]}>
-                            {countdown.countdownLabel}
-                          </Text>
-                        </View>
-                      );
-                    })()}
-                  </View>
-
+              {/* Compact 1-Line Release Radar Strip */}
+              {isSeries && item.nextEpisodeToAir && (() => {
+                const nextEp = item.nextEpisodeToAir;
+                const countdown = computeCountdown(nextEp.airDate);
+                const dateLabel = new Date(nextEp.airDate + 'T00:00:00').toLocaleDateString('en-US', {
+                  month: 'short',
+                  day: 'numeric',
+                });
+                const sStr = nextEp.seasonNumber < 10 ? `0${nextEp.seasonNumber}` : `${nextEp.seasonNumber}`;
+                const eStr = nextEp.episodeNumber < 10 ? `0${nextEp.episodeNumber}` : `${nextEp.episodeNumber}`;
+                return (
                   <TouchableOpacity
-                    style={styles.broadcastRadarLink}
+                    style={styles.compactRadarRow}
                     onPress={() => {
                       Haptics.selectionAsync();
                       router.push('/radar');
                     }}
-                    activeOpacity={0.7}
+                    activeOpacity={0.75}
                   >
-                    <Text style={styles.broadcastRadarLinkText}>VIEW COMPLETE AIRING SCHEDULE →</Text>
+                    <View style={styles.compactRadarLeft}>
+                      <View style={styles.broadcastDot} />
+                      <Text style={styles.compactRadarTitle} numberOfLines={1}>
+                        Next S{sStr}·E{eStr}
+                        {!spoilerFreeMode && nextEp.title ? ` · ${nextEp.title}` : ''}
+                      </Text>
+                    </View>
+                    <View style={styles.compactRadarRight}>
+                      <Text style={styles.compactRadarDate}>{dateLabel}</Text>
+                      <Text style={[styles.compactRadarCountdown, { color: countdown.badgeColor }]}>
+                        {countdown.countdownLabel}
+                      </Text>
+                      <Ionicons name="chevron-forward" size={12} color={colors.textMuted} />
+                    </View>
                   </TouchableOpacity>
-                </View>
-              )}
+                );
+              })()}
 
               {/* Season Selector Tabs */}
               {item.seasons && item.seasons.length > 0 && (
@@ -1728,6 +1697,46 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+  },
+  compactRadarRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 3,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    marginBottom: 12,
+    gap: 10,
+  },
+  compactRadarLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  compactRadarTitle: {
+    flex: 1,
+    fontFamily: typography.fontBold,
+    fontSize: 12,
+    color: colors.textPrimary,
+  },
+  compactRadarRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  compactRadarDate: {
+    fontFamily: typography.fontMedium,
+    fontSize: 11,
+    color: colors.textMuted,
+  },
+  compactRadarCountdown: {
+    fontFamily: typography.fontBold,
+    fontSize: 10,
+    letterSpacing: 0.4,
   },
   broadcastDot: {
     width: 6,
