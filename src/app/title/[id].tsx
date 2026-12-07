@@ -32,6 +32,7 @@ import { getCanonicalMediaType } from '../../services/api/tmdbLogo';
 import { FranchiseCollectionCard } from '../../components/FranchiseCollectionCard';
 import { PosterCard } from '../../components/PosterCard';
 import { trailerService } from '../../services/trailerService';
+import { openInstagramReels } from '../../utils/instagramReels';
 import { INITIAL_MEDIA_ITEMS } from '../../services/mockData';
 import { isConcertFilm } from '../../utils/mediaClassification';
 import { computeCountdown } from '../../services/airingCalendarService';
@@ -537,6 +538,15 @@ export default function TitleDetailScreen() {
                 >
                   <Ionicons name="play-outline" size={13} color={colors.textSecondary} />
                   <Text style={styles.minimalPillText}>Trailer</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.minimalPill}
+                  onPress={() => openInstagramReels(item.title)}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="logo-instagram" size={12} color={colors.textSecondary} />
+                  <Text style={styles.minimalPillText}>Reels</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -1402,9 +1412,12 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   minimalPillsGroup: {
+    flex: 1,
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   minimalPill: {
     flexDirection: 'row',
