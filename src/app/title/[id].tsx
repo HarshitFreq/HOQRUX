@@ -506,88 +506,87 @@ export default function TitleDetailScreen() {
               })}
             </View>
 
-            {/* Compact Rating & Quick Pills Row */}
-            <View style={styles.minimalToolsRow}>
-              <View style={styles.minimalRatingWrap}>
-                <RatingStars
-                  rating={tracking?.rating || 0}
-                  size={17}
-                  interactive
-                  onRatingChange={handleRatingChange}
-                  showNumeric={false}
-                />
-                {tracking?.rating ? (
-                  <Text style={styles.minimalRatingNum}>{tracking.rating.toFixed(1)}</Text>
-                ) : null}
-              </View>
+            {/* Clean Rating Row */}
+            <View style={styles.minimalRatingRow}>
+              <Text style={styles.minimalRatingLabel}>
+                {tracking?.rating ? `Rated ${tracking.rating.toFixed(1)} / 5` : 'Your rating'}
+              </Text>
+              <RatingStars
+                rating={tracking?.rating || 0}
+                size={18}
+                interactive
+                onRatingChange={handleRatingChange}
+                showNumeric={false}
+              />
+            </View>
 
-              <View style={styles.minimalPillsGroup}>
-                <TouchableOpacity
-                  style={styles.minimalPill}
-                  onPress={() => setIsListModalOpen(true)}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons name="bookmark-outline" size={13} color={colors.textSecondary} />
-                  <Text style={styles.minimalPillText}>List</Text>
-                </TouchableOpacity>
+            {/* Evenly Spaced Full-Width Action Pills */}
+            <View style={styles.minimalPillsGroup}>
+              <TouchableOpacity
+                style={styles.minimalPill}
+                onPress={() => setIsListModalOpen(true)}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="bookmark-outline" size={13} color={colors.textSecondary} />
+                <Text style={styles.minimalPillText}>List</Text>
+              </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={styles.minimalPill}
-                  onPress={() => trailerService.openTrailer(item)}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons name="play-outline" size={13} color={colors.textSecondary} />
-                  <Text style={styles.minimalPillText}>Trailer</Text>
-                </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.minimalPill}
+                onPress={() => trailerService.openTrailer(item)}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="play-outline" size={13} color={colors.textSecondary} />
+                <Text style={styles.minimalPillText}>Trailer</Text>
+              </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={styles.minimalPill}
-                  onPress={() => openInstagramReels(item.title)}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons name="logo-instagram" size={12} color={colors.textSecondary} />
-                  <Text style={styles.minimalPillText}>Reels</Text>
-                </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.minimalPill}
+                onPress={() => openInstagramReels(item.title)}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="logo-instagram" size={12} color={colors.textSecondary} />
+                <Text style={styles.minimalPillText}>Reels</Text>
+              </TouchableOpacity>
 
+              <TouchableOpacity
+                style={styles.minimalPill}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setIsShareModalOpen(true);
+                }}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="share-outline" size={13} color={colors.textSecondary} />
+                <Text style={styles.minimalPillText}>Share</Text>
+              </TouchableOpacity>
+
+              {tracking?.status === 'completed' && (
                 <TouchableOpacity
-                  style={styles.minimalPill}
+                  style={[styles.minimalPill, (tracking.rewatchCount || 0) > 0 && styles.minimalPillActive]}
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    setIsShareModalOpen(true);
+                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                    incrementRewatch(item.id);
                   }}
                   activeOpacity={0.7}
                 >
-                  <Ionicons name="share-outline" size={13} color={colors.textSecondary} />
-                  <Text style={styles.minimalPillText}>Share</Text>
-                </TouchableOpacity>
-
-                {tracking?.status === 'completed' && (
-                  <TouchableOpacity
-                    style={[styles.minimalPill, (tracking.rewatchCount || 0) > 0 && styles.minimalPillActive]}
-                    onPress={() => {
-                      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                      incrementRewatch(item.id);
-                    }}
-                    activeOpacity={0.7}
+                  <Ionicons
+                    name="refresh-outline"
+                    size={13}
+                    color={(tracking.rewatchCount || 0) > 0 ? colors.accent : colors.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      styles.minimalPillText,
+                      (tracking.rewatchCount || 0) > 0 && { color: colors.accent },
+                    ]}
                   >
-                    <Ionicons
-                      name="refresh-outline"
-                      size={13}
-                      color={(tracking.rewatchCount || 0) > 0 ? colors.accent : colors.textSecondary}
-                    />
-                    <Text
-                      style={[
-                        styles.minimalPillText,
-                        (tracking.rewatchCount || 0) > 0 && { color: colors.accent },
-                      ]}
-                    >
-                      {(tracking.rewatchCount || 0) > 0
-                        ? `×${tracking.rewatchCount}`
-                        : 'Rewatch'}
-                    </Text>
-                  </TouchableOpacity>
-                )}
-              </View>
+                    {(tracking.rewatchCount || 0) > 0
+                      ? `×${tracking.rewatchCount}`
+                      : 'Rewatch'}
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
 
@@ -1389,42 +1388,38 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   minimalActionStrip: {
-    marginBottom: 16,
+    marginBottom: 18,
     borderTopWidth: 1,
     borderBottomWidth: 1,
     borderColor: colors.border,
   },
-  minimalToolsRow: {
+  minimalRatingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 10,
-    gap: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderHairline,
   },
-  minimalRatingWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  minimalRatingNum: {
-    fontFamily: typography.fontBold,
-    fontSize: 11,
+  minimalRatingLabel: {
+    fontFamily: typography.fontMedium,
+    fontSize: 12,
     color: colors.textSecondary,
   },
   minimalPillsGroup: {
-    flex: 1,
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'flex-end',
     alignItems: 'center',
-    gap: 6,
+    paddingVertical: 10,
+    gap: 8,
   },
   minimalPill: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingVertical: 5,
-    paddingHorizontal: 9,
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 7,
+    paddingHorizontal: 6,
     borderRadius: 4,
     backgroundColor: 'rgba(255, 255, 255, 0.03)',
     borderWidth: 1,
