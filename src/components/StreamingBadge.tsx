@@ -57,25 +57,19 @@ export const StreamingBadge: React.FC<StreamingBadgeProps> = ({
 
   return (
     <TouchableOpacity
-      activeOpacity={0.75}
+      activeOpacity={0.7}
       onPress={handlePress}
       style={[
         styles.badge,
         compact && styles.compactBadge,
       ]}
     >
-      <View
-        style={[
-          styles.colorIndicator,
-          { backgroundColor: resolved.badgeColor || colors.accent },
-        ]}
-      />
       <Text style={[styles.name, compact && styles.compactName]} numberOfLines={1}>
-        {provider.name.toUpperCase()}
+        {provider.name}
       </Text>
-      <View style={styles.tag}>
-        <Text style={styles.tagText}>{provider.type.toUpperCase()}</Text>
-      </View>
+      <Text style={styles.typeText}>
+        · {provider.type === 'stream' ? 'Stream' : provider.type === 'rent' ? 'Rent' : 'Buy'} ↗
+      </Text>
     </TouchableOpacity>
   );
 };
@@ -84,49 +78,33 @@ const styles = StyleSheet.create({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: 'rgba(255, 255, 255, 0.03)',
     borderWidth: 1,
-    borderColor: colors.border,
-    paddingVertical: 7,
+    borderColor: 'rgba(255, 255, 255, 0.09)',
+    paddingVertical: 6,
     paddingHorizontal: 10,
-    borderRadius: 2,
-    marginRight: 6,
-    marginBottom: 6,
+    borderRadius: 4,
+    marginRight: 8,
+    marginBottom: 8,
   },
   compactBadge: {
     paddingVertical: 4,
-    paddingHorizontal: 7,
-  },
-  colorIndicator: {
-    width: 4,
-    height: 10,
-    borderRadius: 1,
-    marginRight: 6,
+    paddingHorizontal: 8,
   },
   name: {
     color: colors.textPrimary,
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12,
     fontFamily: typography.fontBold,
-    letterSpacing: Platform.OS === 'ios' ? 0.5 : 0,
     includeFontPadding: false,
   },
   compactName: {
-    fontSize: 10,
+    fontSize: 11,
   },
-  tag: {
-    backgroundColor: colors.surfaceHighlight,
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-    borderRadius: 2,
-    marginLeft: 6,
-  },
-  tagText: {
-    color: colors.textSecondary,
-    fontSize: 8,
-    fontWeight: '800',
-    fontFamily: typography.fontBold,
-    letterSpacing: Platform.OS === 'ios' ? 0.5 : 0,
+  typeText: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontFamily: typography.fontMedium,
+    marginLeft: 5,
     includeFontPadding: false,
   },
 });

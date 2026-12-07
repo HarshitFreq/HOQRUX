@@ -449,16 +449,16 @@ export default function TitleDetailScreen() {
             </View>
           </View>
 
-          {/* Unified Action Hub */}
-          <View style={styles.actionHubCard}>
-            {/* Status Segmented Control */}
+          {/* Clean Minimal Action Strip */}
+          <View style={styles.minimalActionStrip}>
+            {/* Status Segmented Row */}
             <View style={styles.statusSegmentContainer}>
               {(['watching', 'plan_to_watch', 'completed'] as const).map((st) => {
                 const isActive = tracking?.status === st;
                 const labels = {
-                  watching: 'WATCHING',
-                  plan_to_watch: 'WANT TO WATCH',
-                  completed: 'COMPLETED',
+                  watching: 'Watching',
+                  plan_to_watch: 'Want to Watch',
+                  completed: 'Completed',
                 };
                 return (
                   <TouchableOpacity
@@ -476,47 +476,43 @@ export default function TitleDetailScreen() {
               })}
             </View>
 
-            {/* Rating & Quick Action Row */}
-            <View style={styles.actionBody}>
-              <View style={styles.ratingRow}>
-                <View style={styles.ratingInfo}>
-                  <Text style={styles.ratingLabel}>YOUR RATING</Text>
-                  <Text style={styles.ratingValueText}>
-                    {tracking?.rating ? `${tracking.rating.toFixed(1)} / 5.0` : 'Tap stars to rate'}
-                  </Text>
-                </View>
+            {/* Compact Rating & Quick Pills Row */}
+            <View style={styles.minimalToolsRow}>
+              <View style={styles.minimalRatingWrap}>
                 <RatingStars
                   rating={tracking?.rating || 0}
-                  size={20}
+                  size={17}
                   interactive
                   onRatingChange={handleRatingChange}
                   showNumeric={false}
                 />
+                {tracking?.rating ? (
+                  <Text style={styles.minimalRatingNum}>{tracking.rating.toFixed(1)}</Text>
+                ) : null}
               </View>
 
-              {/* Essential Action Pills: Watchlist, Trailer, & Rewatch */}
-              <View style={styles.actionPillsRow}>
+              <View style={styles.minimalPillsGroup}>
                 <TouchableOpacity
-                  style={styles.actionPill}
+                  style={styles.minimalPill}
                   onPress={() => setIsListModalOpen(true)}
                   activeOpacity={0.7}
                 >
-                  <Ionicons name="bookmark-outline" size={13} color={colors.textPrimary} style={{ marginRight: 5 }} />
-                  <Text style={styles.actionPillText}>Watchlist</Text>
+                  <Ionicons name="bookmark-outline" size={13} color={colors.textSecondary} />
+                  <Text style={styles.minimalPillText}>List</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={styles.actionPill}
+                  style={styles.minimalPill}
                   onPress={() => trailerService.openTrailer(item)}
                   activeOpacity={0.7}
                 >
-                  <Ionicons name="logo-youtube" size={13} color="#FF0000" style={{ marginRight: 5 }} />
-                  <Text style={styles.actionPillText}>Trailer</Text>
+                  <Ionicons name="play-outline" size={13} color={colors.textSecondary} />
+                  <Text style={styles.minimalPillText}>Trailer</Text>
                 </TouchableOpacity>
 
                 {tracking?.status === 'completed' && (
                   <TouchableOpacity
-                    style={[styles.actionPill, (tracking.rewatchCount || 0) > 0 && styles.actionPillActive]}
+                    style={[styles.minimalPill, (tracking.rewatchCount || 0) > 0 && styles.minimalPillActive]}
                     onPress={() => {
                       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                       incrementRewatch(item.id);
@@ -526,17 +522,16 @@ export default function TitleDetailScreen() {
                     <Ionicons
                       name="refresh-outline"
                       size={13}
-                      color={(tracking.rewatchCount || 0) > 0 ? colors.accent : colors.textPrimary}
-                      style={{ marginRight: 4 }}
+                      color={(tracking.rewatchCount || 0) > 0 ? colors.accent : colors.textSecondary}
                     />
                     <Text
                       style={[
-                        styles.actionPillText,
+                        styles.minimalPillText,
                         (tracking.rewatchCount || 0) > 0 && { color: colors.accent },
                       ]}
                     >
                       {(tracking.rewatchCount || 0) > 0
-                        ? `Rewatch ×${tracking.rewatchCount}`
+                        ? `×${tracking.rewatchCount}`
                         : 'Rewatch'}
                     </Text>
                   </TouchableOpacity>
@@ -1403,6 +1398,54 @@ const styles = StyleSheet.create({
     fontSize: 8.5,
     letterSpacing: Platform.OS === 'ios' ? 0.6 : 0,
     includeFontPadding: false,
+  },
+  minimalActionStrip: {
+    marginBottom: 16,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.border,
+  },
+  minimalToolsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    gap: 10,
+  },
+  minimalRatingWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  minimalRatingNum: {
+    fontFamily: typography.fontBold,
+    fontSize: 11,
+    color: colors.textSecondary,
+  },
+  minimalPillsGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  minimalPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 5,
+    paddingHorizontal: 9,
+    borderRadius: 4,
+    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  minimalPillActive: {
+    borderColor: colors.accentBorder,
+    backgroundColor: 'rgba(255, 42, 42, 0.08)',
+  },
+  minimalPillText: {
+    fontFamily: typography.fontMedium,
+    fontSize: 11,
+    color: colors.textSecondary,
   },
   actionHubCard: {
     backgroundColor: colors.surface,
