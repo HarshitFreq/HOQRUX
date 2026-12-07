@@ -20,6 +20,8 @@ import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { INITIAL_MEDIA_ITEMS } from '../services/mockData';
 import { useTracking } from '../context/TrackingContext';
+import { NativeTitleLogo } from './NativeTitleLogo';
+import { getCanonicalMediaType } from '../services/api/tmdbLogo';
 
 type RandomScope = 'explore' | 'watchlist';
 type RandomFormat = 'all' | 'movie' | 'tv' | 'anime';
@@ -353,9 +355,15 @@ export const RandomPickerModal: React.FC<RandomPickerModalProps> = ({
 
                 {/* Title & Micro-Meta nested inside bottom gradient */}
                 <View style={styles.titleBlock}>
-                  <Text style={styles.itemTitle} numberOfLines={2}>
-                    {currentItem.title}
-                  </Text>
+                  <NativeTitleLogo
+                    mediaType={getCanonicalMediaType(currentItem)}
+                    id={currentItem.tmdbId || currentItem.id}
+                    title={currentItem.title}
+                    originalLanguage={currentItem.originalLanguage}
+                    maxHeight={42}
+                    containerStyle={{ marginBottom: 8, alignSelf: 'flex-start' }}
+                    fallbackTextStyle={styles.itemTitle}
+                  />
 
                   <View style={styles.genreChipsRow}>
                     {currentItem.genres?.slice(0, 3).map((g, idx) => (
