@@ -303,6 +303,60 @@ export const tmdbService = {
     return [];
   },
 
+  async getRegionalTop10(
+    regionCode: string,
+    category: 'all' | 'movies' | 'tv' | 'anime' = 'all'
+  ): Promise<MediaItem[]> {
+    const apiKey = await this.getActiveApiKey();
+    if (!apiKey || regionCode === 'GLOBAL') return [];
+
+    const code = regionCode.toUpperCase();
+    const isOriginFocused = code === 'IN' || code === 'KR' || code === 'JP';
+    const originParam = isOriginFocused ? `&with_origin_country=${code}` : '';
+    const animeParam = category === 'anime' ? '&with_genres=16&with_original_language=ja' : '';
+
+    try {
+      const wantMovies = category === 'all' || category === 'movies' || category === 'anime';
+      const wantTv = category === 'all' || category === 'tv' || category === 'anime';
+
+      const [movieRes, tvRes] = await Promise.all([
+        wantMovies
+          ? fetchWithTimeout(
+              `${TMDB_API_BASE}/discover/movie?api_key=${apiKey}&sort_by=popularity.desc&watch_region=${code}&region=${code}${originParam}${animeParam}&vote_count.gte=20&page=1`
+            )
+              .then((r) => (r.ok ? r.json() : { results: [] }))
+              .catch(() => ({ results: [] }))
+          : Promise.resolve({ results: [] }),
+        wantTv
+          ? fetchWithTimeout(
+              `${TMDB_API_BASE}/discover/tv?api_key=${apiKey}&sort_by=popularity.desc&watch_region=${code}${originParam}${animeParam}&vote_count.gte=15&page=1`
+            )
+              .then((r) => (r.ok ? r.json() : { results: [] }))
+              .catch(() => ({ results: [] }))
+          : Promise.resolve({ results: [] }),
+      ]);
+
+      const movies: MediaItem[] = (movieRes.results || [])
+        .filter((r: any) => r.poster_path)
+        .map((r: any) => formatTmdbResult({ ...r, media_type: 'movie' }));
+      const tvs: MediaItem[] = (tvRes.results || [])
+        .filter((r: any) => r.poster_path)
+        .map((r: any) => formatTmdbResult({ ...r, media_type: 'tv' }));
+
+      const merged: MediaItem[] = [];
+      const maxLen = Math.max(movies.length, tvs.length);
+      for (let i = 0; i < maxLen && merged.length < 10; i++) {
+        if (i < movies.length) merged.push(movies[i]);
+        if (merged.length < 10 && i < tvs.length) merged.push(tvs[i]);
+      }
+      merged.forEach((it) => runtimeMediaCache.set(it.id, it));
+      return merged.slice(0, 10);
+    } catch (e) {
+      console.warn('TMDB regional top 10 error:', e);
+      return [];
+    }
+  },
+
   async getOnTheAirShows(page = 1): Promise<MediaItem[]> {
     const apiKey = await this.getActiveApiKey();
     if (!apiKey) return [];

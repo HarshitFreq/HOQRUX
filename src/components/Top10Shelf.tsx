@@ -10,7 +10,7 @@
  * 4. Crisp w342 vertical posters with theme borders (colors.border).
  */
 
-import React, { memo, useCallback } from 'react';
+import React, { memo, useCallback, useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -19,26 +19,89 @@ import {
   TouchableOpacity,
   PixelRatio,
   Platform,
+  Modal,
+  ActivityIndicator,
 } from 'react-native';
 import { Image } from 'expo-image';
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as Haptics from '../utils/haptics';
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { MediaItem } from '../services/types';
 import { useTracking } from '../context/TrackingContext';
+import { useQuickActions } from '../context/QuickActionContext';
+import { storageService } from '../services/storage';
+import { tmdbService } from '../services/tmdb';
+
+const TOP10_REGIONS: { code: string; label: string }[] = [
+  { code: 'GLOBAL', label: 'Global' },
+  { code: 'IN', label: 'India' },
+  { code: 'US', label: 'USA' },
+  { code: 'GB', label: 'UK' },
+  { code: 'JP', label: 'Japan' },
+  { code: 'KR', label: 'South Korea' },
+  { code: 'FR', label: 'France' },
+];
 
 interface Top10ShelfProps {
   items: MediaItem[];
+  category?: 'all' | 'movies' | 'tv' | 'anime';
   onSelectTitle?: (item: MediaItem) => void;
 }
 
 export const Top10Shelf: React.FC<Top10ShelfProps> = memo(({
   items,
+  category = 'all',
   onSelectTitle,
 }) => {
   const { cacheMediaItem } = useTracking();
-  const top10 = items.slice(0, 10);
+  const { openQuickActions } = useQuickActions();
+  const [selectedRegion, setSelectedRegion] = useState<string>('GLOBAL');
+  const [regionalItems, setRegionalItems] = useState<MediaItem[] | null>(null);
+  const [isLoadingRegion, setIsLoadingRegion] = useState(false);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
+
+  useEffect(() => {
+    storageService.getTop10Region().then((saved) => {
+      if (saved) setSelectedRegion(saved);
+    });
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (selectedRegion === 'GLOBAL') {
+      setRegionalItems(null);
+      setIsLoadingRegion(false);
+      return;
+    }
+    setIsLoadingRegion(true);
+    tmdbService
+      .getRegionalTop10(selectedRegion, category)
+      .then((res) => {
+        if (active) {
+          setRegionalItems(res.length > 0 ? res : null);
+          setIsLoadingRegion(false);
+        }
+      })
+      .catch(() => {
+        if (active) setIsLoadingRegion(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedRegion, category]);
+
+  const handleSelectRegion = useCallback((code: string) => {
+    Haptics.selectionAsync();
+    setSelectedRegion(code);
+    setIsPickerOpen(false);
+    storageService.setTop10Region(code);
+  }, []);
+
+  const top10 = (selectedRegion !== 'GLOBAL' && regionalItems ? regionalItems : items).slice(0, 10);
+  const activeRegionLabel =
+    TOP10_REGIONS.find((r) => r.code === selectedRegion)?.label || 'Global';
 
   const handlePress = useCallback(
     (item: MediaItem) => {
@@ -67,25 +130,36 @@ export const Top10Shelf: React.FC<Top10ShelfProps> = memo(({
             allowFontScaling={true}
             maxFontSizeMultiplier={1.25}
           >
-            TOP 10 TODAY
+            Top 10 Today
           </Text>
-          <View style={styles.badgePill}>
+          <TouchableOpacity
+            style={[styles.badgePill, selectedRegion !== 'GLOBAL' && styles.badgePillActive]}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setIsPickerOpen(true);
+            }}
+            activeOpacity={0.75}
+          >
             <Text
-              style={styles.badgeText}
+              style={[styles.badgeText, selectedRegion !== 'GLOBAL' && styles.badgeTextActive]}
               allowFontScaling={true}
               maxFontSizeMultiplier={1.2}
             >
-              TRENDING
+              {activeRegionLabel} ▾
             </Text>
-          </View>
+          </TouchableOpacity>
         </View>
-        <Text
-          style={styles.countText}
-          allowFontScaling={true}
-          maxFontSizeMultiplier={1.2}
-        >
-          10
-        </Text>
+        {isLoadingRegion ? (
+          <ActivityIndicator size="small" color={colors.accent} />
+        ) : (
+          <Text
+            style={styles.countText}
+            allowFontScaling={true}
+            maxFontSizeMultiplier={1.2}
+          >
+            10
+          </Text>
+        )}
       </View>
 
       <ScrollView
@@ -114,6 +188,8 @@ export const Top10Shelf: React.FC<Top10ShelfProps> = memo(({
               key={item.id}
               activeOpacity={0.85}
               onPress={() => handlePress(item)}
+              onLongPress={() => openQuickActions(item)}
+              delayLongPress={320}
               style={styles.cardContainer}
             >
               <View style={styles.posterWrapper}>
@@ -203,6 +279,56 @@ export const Top10Shelf: React.FC<Top10ShelfProps> = memo(({
           );
         })}
       </ScrollView>
+
+      {/* Minimal Region Switcher Modal */}
+      <Modal
+        visible={isPickerOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsPickerOpen(false)}
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setIsPickerOpen(false)}
+        >
+          <TouchableOpacity
+            activeOpacity={1}
+            onPress={(e) => e.stopPropagation()}
+            style={styles.modalSheet}
+          >
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Top 10 Region</Text>
+              <TouchableOpacity
+                onPress={() => setIsPickerOpen(false)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <Ionicons name="close" size={18} color={colors.textMuted} />
+              </TouchableOpacity>
+            </View>
+            <View style={styles.regionList}>
+              {TOP10_REGIONS.map((reg) => {
+                const isActive = selectedRegion === reg.code;
+                return (
+                  <TouchableOpacity
+                    key={reg.code}
+                    style={[styles.regionRow, isActive && styles.regionRowActive]}
+                    onPress={() => handleSelectRegion(reg.code)}
+                    activeOpacity={0.75}
+                  >
+                    <Text style={[styles.regionLabel, isActive && styles.regionLabelActive]}>
+                      {reg.label}
+                    </Text>
+                    {isActive && (
+                      <Ionicons name="checkmark" size={15} color={colors.accent} />
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
     </View>
   );
 });
@@ -229,26 +355,31 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontFamily: typography.fontBold,
-    fontSize: 11,
+    fontSize: 13,
     color: colors.textPrimary,
-    letterSpacing: Platform.OS === 'ios' ? 1.5 : 0,
     includeFontPadding: false,
   },
   badgePill: {
     backgroundColor: colors.surfaceHighlight,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 6,
-    paddingVertical: 1.5,
-    borderRadius: 2,
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: 3,
     marginLeft: 8,
+  },
+  badgePillActive: {
+    borderColor: colors.accentBorder,
+    backgroundColor: 'rgba(255, 42, 42, 0.1)',
   },
   badgeText: {
     fontFamily: typography.fontBold,
-    fontSize: 8,
-    color: colors.textMuted,
-    letterSpacing: Platform.OS === 'ios' ? 1 : 0,
+    fontSize: 10,
+    color: colors.textSecondary,
     includeFontPadding: false,
+  },
+  badgeTextActive: {
+    color: colors.accent,
   },
   countText: {
     fontFamily: typography.fontMedium,
@@ -348,5 +479,65 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     color: colors.textSecondary,
     marginTop: 2,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(5, 5, 7, 0.82)',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+  },
+  modalSheet: {
+    width: '100%',
+    maxWidth: 440,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: colors.borderLight,
+    borderTopLeftRadius: 6,
+    borderTopRightRadius: 6,
+    padding: 18,
+    paddingBottom: Platform.OS === 'ios' ? 30 : 20,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  modalTitle: {
+    fontFamily: typography.fontBlack,
+    fontSize: 15,
+    color: colors.textPrimary,
+  },
+  regionList: {
+    gap: 6,
+  },
+  regionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 3,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  regionRowActive: {
+    borderColor: colors.accentBorder,
+    backgroundColor: 'rgba(255, 42, 42, 0.08)',
+  },
+  regionLabel: {
+    fontFamily: typography.fontMedium,
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+  regionLabelActive: {
+    fontFamily: typography.fontBold,
+    color: colors.textPrimary,
   },
 });

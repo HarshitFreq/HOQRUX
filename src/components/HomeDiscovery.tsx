@@ -118,6 +118,7 @@ export const HomeDiscovery: React.FC<HomeDiscoveryProps> = memo(({
       {/* 1. Top 10 Today Row with Overlapping Rank Numbers (1–10) */}
       <Top10Shelf
         items={activeTop10Items}
+        category={category}
         onSelectTitle={handleSelectTitle}
       />
 

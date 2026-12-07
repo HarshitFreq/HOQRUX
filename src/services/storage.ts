@@ -48,6 +48,7 @@ const KEYS = {
   MAL_CLIENT_ID: '@hoqrux_mal_key_v1',
   SETTINGS: '@hoqrux_settings_v1',
   SPOILER_FREE_MODE: '@hoqrux_spoiler_free_v1',
+  TOP10_REGION: '@hoqrux_top10_region_v1',
   MEDIA_CACHE: '@hoqrux_media_cache_v1',
   RECENT_SEARCHES: '@hoqrux_recent_searches_v1',
 };
@@ -345,6 +346,24 @@ export const storageService = {
       await AsyncStorage.setItem(KEYS.SPOILER_FREE_MODE, enabled ? 'true' : 'false');
     } catch (e) {
       console.error('Failed to save spoiler-free mode', e);
+    }
+  },
+
+  // Top 10 Region Preference
+  async getTop10Region(): Promise<string> {
+    try {
+      const val = await AsyncStorage.getItem(KEYS.TOP10_REGION);
+      return val || 'GLOBAL';
+    } catch {
+      return 'GLOBAL';
+    }
+  },
+
+  async setTop10Region(region: string): Promise<void> {
+    try {
+      await AsyncStorage.setItem(KEYS.TOP10_REGION, region);
+    } catch (e) {
+      console.error('Failed to save Top 10 region', e);
     }
   },
 };
