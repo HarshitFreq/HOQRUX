@@ -47,7 +47,7 @@ export const PosterCard: React.FC<PosterCardProps> = memo(({
     }
   }, [item, cacheMediaItem, onPress]);
 
-  const ratingValue = item.imdbRating || item.tmdbRating;
+  const ratingValue = item.imdbRating;
 
   // Zero-Latency optimization: Automatically rewrite TMDb image resolution to w342
   // for small poster cards in horizontal rows to eliminate network lag and stutter

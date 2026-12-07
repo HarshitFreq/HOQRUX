@@ -94,7 +94,7 @@ export const QuickActionProvider: React.FC<{ children: React.ReactNode }> = ({ c
                         : activeItem.type === 'anime'
                         ? 'Anime'
                         : 'Film'}
-                      {activeItem.tmdbRating ? ` · ★ ${activeItem.tmdbRating.toFixed(1)}` : ''}
+                      {activeItem.imdbRating ? ` · ★ ${activeItem.imdbRating.toFixed(1)} IMDb` : ''}
                     </Text>
                   </View>
                   <TouchableOpacity

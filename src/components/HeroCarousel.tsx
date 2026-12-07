@@ -307,7 +307,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = memo(({
                   {activeItem.runtime ? `${activeItem.runtime} MIN` : 'WANT TO WATCH'}
                 </Text>
               </View>
-            ) : activeItem.tmdbRating ? (
+            ) : activeItem.imdbRating ? (
               <View style={styles.ratingBadge}>
                 <Ionicons name="star" size={10} color={colors.starYellow} />
                 <Text
@@ -315,7 +315,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = memo(({
                   allowFontScaling={true}
                   maxFontSizeMultiplier={1.2}
                 >
-                  {activeItem.tmdbRating.toFixed(1)}
+                  {activeItem.imdbRating.toFixed(1)}
                 </Text>
               </View>
             ) : null}

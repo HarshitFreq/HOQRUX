@@ -83,7 +83,7 @@ export const RandomPickerModal: React.FC<RandomPickerModalProps> = ({
         const unseenTop = list.filter((it) => {
           const rec = tracking[it.id];
           const isDone = rec?.status === 'completed';
-          return !isDone && (it.tmdbRating >= 7.3 || (it.imdbRating && it.imdbRating >= 7.3));
+          return !isDone && Boolean(it.imdbRating && it.imdbRating >= 7.3);
         });
         return unseenTop.length > 0 ? unseenTop : list;
       }
@@ -371,12 +371,14 @@ export const RandomPickerModal: React.FC<RandomPickerModalProps> = ({
 
                 {/* Top Badges */}
                 <View style={styles.badgeRow}>
-                  <View style={styles.ratingBadge}>
-                    <Ionicons name="star" size={10} color={colors.starYellow} style={{ marginRight: 3 }} />
-                    <Text style={styles.ratingText}>
-                      {(currentItem.imdbRating || currentItem.tmdbRating || 7.5).toFixed(1)}
-                    </Text>
-                  </View>
+                  {currentItem.imdbRating ? (
+                    <View style={styles.ratingBadge}>
+                      <Ionicons name="star" size={10} color={colors.starYellow} style={{ marginRight: 3 }} />
+                      <Text style={styles.ratingText}>
+                        {currentItem.imdbRating.toFixed(1)}
+                      </Text>
+                    </View>
+                  ) : <View />}
 
                   <View style={styles.metaBadge}>
                     <Text style={styles.metaBadgeText}>

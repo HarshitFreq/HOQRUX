@@ -140,15 +140,15 @@ export const Top10Shelf: React.FC<Top10ShelfProps> = memo(({
                   </View>
                 )}
 
-                {/* TMDb Rating Badge (Strictly Satoshi font) */}
-                {item.tmdbRating ? (
+                {/* IMDb Rating Badge (Strictly Satoshi font) */}
+                {item.imdbRating ? (
                   <View style={styles.ratingBadge}>
                     <Text
                       style={styles.ratingText}
                       allowFontScaling={true}
                       maxFontSizeMultiplier={1.25}
                     >
-                      ★ {item.tmdbRating.toFixed(1)}
+                      ★ {item.imdbRating.toFixed(1)}
                     </Text>
                   </View>
                 ) : null}

@@ -430,12 +430,6 @@ export default function TitleDetailScreen() {
                     : `${item.runtime || 120} MIN`}
                 </Text>
 
-                <View style={styles.ratingBadge}>
-                  <Ionicons name="star" size={11} color={colors.starYellow} style={{ marginRight: 3 }} />
-                  <Text style={styles.ratingBadgeText}>{item.tmdbRating.toFixed(1)}</Text>
-                  <Text style={styles.ratingBadgeLabel}>TMDB</Text>
-                </View>
-
                 {item.imdbRating ? (
                   <View style={[styles.ratingBadge, styles.imdbBadge]}>
                     <Text style={styles.ratingBadgeText}>{item.imdbRating.toFixed(1)}</Text>

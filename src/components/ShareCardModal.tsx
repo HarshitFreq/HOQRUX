@@ -94,14 +94,14 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                   <View style={styles.ratingSection}>
                     <RatingStars rating={tracking.rating} size={14} showNumeric />
                   </View>
-                ) : (
+                ) : mediaItem.imdbRating ? (
                   <View style={styles.ratingSection}>
-                    <RatingStars rating={mediaItem.tmdbRating / 2} size={12} />
+                    <RatingStars rating={mediaItem.imdbRating / 2} size={12} />
                     <Text style={styles.tmdbScore}>
-                      ★ {mediaItem.tmdbRating.toFixed(1)} TMDB
+                      ★ {mediaItem.imdbRating.toFixed(1)} IMDb
                     </Text>
                   </View>
-                )}
+                ) : null}
 
                 {tracking?.review ? (
                   <View style={styles.quoteBox}>
