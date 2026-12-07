@@ -10,6 +10,7 @@ import { ThemeProvider, DarkTheme } from '@react-navigation/native';
 import { AuthProvider } from '../context/AuthContext';
 import { TrackingProvider } from '../context/TrackingContext';
 import { QuickActionProvider } from '../context/QuickActionContext';
+import { AlertProvider } from '../context/AlertContext';
 import { initNotifications } from '../services/notificationService';
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
@@ -105,9 +106,10 @@ export default function RootLayout() {
       <AuthProvider>
         <TrackingProvider>
           <QuickActionProvider>
-            <StatusBar style="light" />
-            <ThemeProvider value={HoqruxDarkTheme}>
-              <Stack
+            <AlertProvider>
+              <StatusBar style="light" />
+              <ThemeProvider value={HoqruxDarkTheme}>
+                <Stack
               screenOptions={{
                 headerShown: false,
                 contentStyle: { backgroundColor: colors.void },
@@ -147,8 +149,9 @@ export default function RootLayout() {
                   contentStyle: { backgroundColor: colors.void },
                 }}
               />
-            </Stack>
-            </ThemeProvider>
+              </Stack>
+              </ThemeProvider>
+            </AlertProvider>
           </QuickActionProvider>
         </TrackingProvider>
       </AuthProvider>
