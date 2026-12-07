@@ -21,7 +21,7 @@ import { typography } from '../theme/typography';
 import { INITIAL_MEDIA_ITEMS } from '../services/mockData';
 import { useTracking } from '../context/TrackingContext';
 import { NativeTitleLogo } from './NativeTitleLogo';
-import { getCanonicalMediaType } from '../services/api/tmdbLogo';
+import { fetchTitleLogo, getCanonicalMediaType } from '../services/api/tmdbLogo';
 
 type RandomScope = 'explore' | 'watchlist';
 type RandomFormat = 'all' | 'movie' | 'tv' | 'anime';
@@ -45,6 +45,7 @@ export const RandomPickerModal: React.FC<RandomPickerModalProps> = ({
   const [format, setFormat] = useState<RandomFormat>('all');
   const [vibe, setVibe] = useState<RandomVibe>('any');
   const [currentItem, setCurrentItem] = useState<MediaItem | null>(null);
+  const [currentLogoUrl, setCurrentLogoUrl] = useState<string | undefined>(undefined);
   const [isRolling, setIsRolling] = useState(false);
 
   // 1. Resolve Watchlist Titles (Want to Watch)
@@ -149,10 +150,46 @@ export const RandomPickerModal: React.FC<RandomPickerModalProps> = ({
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
       const picked = pickRandomTitle(targetPool, currentItem?.id);
-      setTimeout(() => {
+      if (!picked) {
+        setCurrentItem(null);
+        setCurrentLogoUrl(undefined);
+        setIsRolling(false);
+        return;
+      }
+
+      const minDelay = new Promise<void>((r) => setTimeout(r, 260));
+      const preloadLogo = (async (): Promise<string | undefined> => {
+        try {
+          const mType = getCanonicalMediaType(picked);
+          const url = await Promise.race([
+            fetchTitleLogo(mType, picked.tmdbId || picked.id, {
+              originalLanguage: picked.originalLanguage,
+              title: picked.title,
+              preferPng: true,
+            }),
+            new Promise<null>((r) => setTimeout(() => r(null), 900)),
+          ]);
+          const bgUri = picked.backdropPath || picked.posterPath;
+          const prefetchTasks: Promise<any>[] = [];
+          if (url) prefetchTasks.push(Image.prefetch(url).catch(() => false));
+          if (bgUri) prefetchTasks.push(Image.prefetch(bgUri).catch(() => false));
+          if (prefetchTasks.length > 0) {
+            await Promise.race([
+              Promise.all(prefetchTasks),
+              new Promise<void>((r) => setTimeout(r, 600)),
+            ]);
+          }
+          return url || undefined;
+        } catch {
+          return undefined;
+        }
+      })();
+
+      Promise.all([minDelay, preloadLogo]).then(([, logoUrl]) => {
+        setCurrentLogoUrl(logoUrl);
         setCurrentItem(picked);
         setIsRolling(false);
-      }, 260);
+      });
     },
     [candidatePool, scope, format, watchlistTitles, globalPool, currentItem?.id, pickRandomTitle]
   );
@@ -360,6 +397,7 @@ export const RandomPickerModal: React.FC<RandomPickerModalProps> = ({
                     id={currentItem.tmdbId || currentItem.id}
                     title={currentItem.title}
                     originalLanguage={currentItem.originalLanguage}
+                    initialLogoUrl={currentLogoUrl}
                     maxHeight={42}
                     containerStyle={{ marginBottom: 8, alignSelf: 'flex-start' }}
                     fallbackTextStyle={styles.itemTitle}
