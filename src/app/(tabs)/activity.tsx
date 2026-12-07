@@ -1164,7 +1164,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 100,
+    paddingBottom: Platform.OS === 'web' ? 84 : 24,
   },
   emptyContainer: {
     alignItems: 'center',
@@ -1487,7 +1487,7 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   settingsScrollContent: {
-    paddingBottom: 100,
+    paddingBottom: Platform.OS === 'web' ? 84 : 24,
     gap: 12,
   },
   settingsCard: {

@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     paddingHorizontal: 16,
-    paddingBottom: 100,
+    paddingBottom: Platform.OS === 'web' ? 84 : 24,
   },
   contentContainerDesktop: {
     paddingBottom: 96,
