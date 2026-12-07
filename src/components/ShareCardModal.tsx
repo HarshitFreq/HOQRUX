@@ -153,6 +153,37 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
 }) => {
   const cardRef = useRef<any>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const origin =
+    Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://hoqrux.vercel.app';
+  const shareUrl = `${origin}/title/${encodeURIComponent(mediaItem.id)}`;
+
+  const handleShareLink = async () => {
+    Haptics.selectionAsync();
+    try {
+      if (
+        Platform.OS === 'web' &&
+        typeof navigator !== 'undefined' &&
+        navigator.clipboard?.writeText
+      ) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+        setTimeout(() => setCopiedLink(false), 2000);
+        return;
+      }
+
+      await Share.share({
+        message: `${mediaItem.title} (${mediaItem.releaseYear})\n${shareUrl}`,
+        url: shareUrl,
+        title: mediaItem.title,
+      });
+    } catch (err) {
+      console.warn('Share link error:', err);
+    }
+  };
 
   const typeLabel =
     mediaItem.type === 'tv' ? 'Series' : mediaItem.type === 'anime' ? 'Anime' : 'Film';
@@ -226,7 +257,8 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
       // Final fallback to text share
       const ratingText = tracking?.rating ? ` · ★ ${tracking.rating.toFixed(1)}/5` : '';
       await Share.share({
-        message: `${mediaItem.title} (${mediaItem.releaseYear})${ratingText} — tracked on Hoqrux`,
+        message: `${mediaItem.title} (${mediaItem.releaseYear})${ratingText}\n${shareUrl}`,
+        url: shareUrl,
         title: mediaItem.title,
       });
     } catch (err) {
@@ -332,24 +364,52 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
             </View>
           </View>
 
-          {/* Share / Export Button */}
+          {/* Shareable Direct Link Row */}
           <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={handleShareImage}
-            disabled={isExporting}
-            style={styles.shareButton}
+            style={styles.linkBox}
+            onPress={handleShareLink}
+            activeOpacity={0.75}
           >
-            {isExporting ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
-            ) : (
-              <>
-                <Ionicons name="logo-instagram" size={16} color="#FFFFFF" />
-                <Text style={styles.shareButtonText}>
-                  {Platform.OS === 'web' ? 'Share / Save Story PNG' : 'Share to Stories'}
-                </Text>
-              </>
-            )}
+            <Ionicons name="link-outline" size={14} color={colors.textMuted} />
+            <Text style={styles.linkText} numberOfLines={1}>
+              {shareUrl.replace(/^https?:\/\//, '')}
+            </Text>
+            <Text style={[styles.copyBadge, copiedLink && styles.copyBadgeActive]}>
+              {copiedLink ? 'Copied ✓' : Platform.OS === 'web' ? 'Copy' : 'Share'}
+            </Text>
           </TouchableOpacity>
+
+          {/* Action Buttons: Story Card + Share Link */}
+          <View style={styles.actionsRow}>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={handleShareImage}
+              disabled={isExporting}
+              style={styles.shareButton}
+            >
+              {isExporting ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <>
+                  <Ionicons name="logo-instagram" size={15} color="#FFFFFF" />
+                  <Text style={styles.shareButtonText}>
+                    {Platform.OS === 'web' ? 'Story PNG' : 'Story Card'}
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={handleShareLink}
+              style={styles.linkShareButton}
+            >
+              <Ionicons name="share-social-outline" size={15} color={colors.textPrimary} />
+              <Text style={styles.linkShareButtonText}>
+                {copiedLink ? 'Copied' : 'Share Link'}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </TouchableOpacity>
       </TouchableOpacity>
     </Modal>
@@ -508,19 +568,67 @@ const styles = StyleSheet.create({
     color: colors.accent,
     letterSpacing: 1.5,
   },
+  linkBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.void,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 4,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    marginBottom: 10,
+  },
+  linkText: {
+    flex: 1,
+    fontFamily: typography.fontMedium,
+    fontSize: 11,
+    color: colors.textSecondary,
+  },
+  copyBadge: {
+    fontFamily: typography.fontBold,
+    fontSize: 10.5,
+    color: colors.textPrimary,
+  },
+  copyBadgeActive: {
+    color: colors.accent,
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
   shareButton: {
+    flex: 1.2,
     backgroundColor: colors.accent,
-    paddingVertical: 12,
+    paddingVertical: 11,
     borderRadius: 4,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 6,
   },
   shareButtonText: {
     fontFamily: typography.fontBlack,
     color: '#FFFFFF',
     fontSize: 12,
-    letterSpacing: 0.5,
+    letterSpacing: 0.3,
+  },
+  linkShareButton: {
+    flex: 1,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    paddingVertical: 11,
+    borderRadius: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  linkShareButtonText: {
+    fontFamily: typography.fontBold,
+    color: colors.textPrimary,
+    fontSize: 12,
   },
 });
