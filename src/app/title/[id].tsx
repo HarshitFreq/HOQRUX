@@ -178,6 +178,47 @@ export default function TitleDetailScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  // Auto-fetch real episode names & still thumbnails for the active season (e.g. Season 1 on load)
+  useEffect(() => {
+    let isMounted = true;
+    if (!item || item.type === 'movie') return;
+    const currentSeason = item.seasons?.find((s) => s.seasonNumber === selectedSeasonNumber);
+    const hasPlaceholders =
+      currentSeason &&
+      currentSeason.episodes.length > 0 &&
+      currentSeason.episodes.some((e) => e.title === `Episode ${e.episodeNumber}`);
+
+    const tmdbTvId =
+      item.tmdbId ||
+      item.externalIds?.tmdb ||
+      (item.id?.startsWith('tv-') ? item.id.replace('tv-', '') : undefined);
+
+    if (hasPlaceholders && tmdbTvId) {
+      tmdbService
+        .getSeasonEpisodes(tmdbTvId, selectedSeasonNumber)
+        .then((liveEpisodes) => {
+          if (isMounted && liveEpisodes && liveEpisodes.length > 0) {
+            setItem((prev) => {
+              if (!prev || !prev.seasons) return prev;
+              const updatedSeasons = prev.seasons.map((s) =>
+                s.seasonNumber === selectedSeasonNumber
+                  ? { ...s, episodes: liveEpisodes, episodeCount: liveEpisodes.length }
+                  : s
+              );
+              const updatedItem = { ...prev, seasons: updatedSeasons };
+              cacheMediaItem(updatedItem);
+              return updatedItem;
+            });
+          }
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [item, selectedSeasonNumber, cacheMediaItem]);
+
   const tracking = id ? getTrackingForTitle(id) : undefined;
 
   const startReviewEdit = () => {
@@ -233,7 +274,10 @@ export default function TitleDetailScreen() {
 
     const targetSeason = item?.seasons?.find((s) => s.seasonNumber === seasonNum);
     const hasPlaceholders = targetSeason && targetSeason.episodes.some((e) => e.title === `Episode ${e.episodeNumber}`);
-    const tmdbTvId = item?.externalIds?.tmdb || (item?.sourceProvider === 'tmdb' ? item?.tmdbId : undefined);
+    const tmdbTvId =
+      item?.tmdbId ||
+      item?.externalIds?.tmdb ||
+      (item?.id?.startsWith('tv-') ? item.id.replace('tv-', '') : undefined);
 
     if (hasPlaceholders && tmdbTvId) {
       try {

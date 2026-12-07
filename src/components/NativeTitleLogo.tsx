@@ -263,9 +263,7 @@ export const NativeTitleLogo: React.FC<NativeTitleLogoProps> = ({
             styles.pngLogo,
             {
               height: adaptiveSizing.height,
-              ...(effectiveAspectRatio
-                ? { aspectRatio: effectiveAspectRatio }
-                : { width: 260 }),
+              aspectRatio: effectiveAspectRatio || 3.2,
             },
           ]}
           resizeMode="contain"
@@ -289,7 +287,7 @@ export const NativeTitleLogo: React.FC<NativeTitleLogoProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    maxWidth: '92%',
+    maxWidth: '100%',
     justifyContent: 'center',
     alignItems: 'flex-start',
     marginVertical: 4,
@@ -297,14 +295,19 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   pngLogo: {
-    width: 260,
     maxWidth: '100%',
     zIndex: 1,
-    marginHorizontal: 4,
     marginVertical: 2,
     backgroundColor: 'transparent',
     ...(Platform.OS === 'web'
-      ? ({ filter: 'drop-shadow(0px 2px 6px rgba(0, 0, 0, 0.7))' } as any)
+      ? ({ filter: 'drop-shadow(0px 0px 8px rgba(255, 255, 255, 0.22))' } as any)
+      : Platform.OS === 'ios'
+      ? {
+          shadowColor: '#FFFFFF',
+          shadowOffset: { width: 0, height: 0 },
+          shadowOpacity: 0.25,
+          shadowRadius: 6,
+        }
       : {}),
   },
   fallbackTitle: {
