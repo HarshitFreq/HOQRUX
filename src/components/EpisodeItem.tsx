@@ -1,5 +1,6 @@
 import React, { useState, memo, useCallback } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Platform, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { feedback } from '../utils/feedback';
 import { confirmAction } from '../utils/alerts';
@@ -70,7 +71,9 @@ export const EpisodeItem: React.FC<EpisodeItemProps> = memo(({ episode, mediaIte
           <Image
             source={{ uri: thumbUri }}
             style={styles.thumbnailImage}
-            resizeMode="cover"
+            contentFit="cover"
+            transition={150}
+            cachePolicy="memory-disk"
           />
         ) : (
           <View style={styles.thumbnailPlaceholder}>

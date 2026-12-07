@@ -83,7 +83,6 @@ export const NativeTitleLogo: React.FC<NativeTitleLogoProps> = ({
   const [svgFallbackTriggered, setSvgFallbackTriggered] = useState(false);
   const [prevId, setPrevId] = useState(id);
   const [prevMediaType, setPrevMediaType] = useState(mediaType);
-  const [containerWidth, setContainerWidth] = useState<number>(isHero ? 320 : 230);
 
   // Animation values: initialized at 1 so logos are never invisible
   const [opacityAnim] = useState(() => new Animated.Value(1));
@@ -200,35 +199,19 @@ export const NativeTitleLogo: React.FC<NativeTitleLogoProps> = ({
     }
   }, [activeUrl, svgFallbackTriggered]);
 
-  // Compute exact proportional logo box that never overflows containerWidth or maxHeight
-  const ar = effectiveAspectRatio || 2.8;
-  const maxH = adaptiveSizing.height;
-  const targetWidth = Math.min(maxH * ar, containerWidth);
-  const targetHeight = targetWidth / ar;
-
-  // Fallback to crisp text when PNG logo is missing, fails, OR is too wide/short for the screen column
-  const isTooWideForContainer =
-    Boolean(effectiveAspectRatio) &&
-    ((!isHero && !maxHeight && effectiveAspectRatio! > 4.0) ||
-      (isHero && effectiveAspectRatio! > 5.8) ||
-      (!maxHeight && targetHeight < 26));
-
-  const shouldShowFallback =
-    imageLoadFailed ||
-    (activeUrl === null && !isPending) ||
-    (hasError && !activeUrl) ||
-    isTooWideForContainer;
+  // Fallback condition:
+  // Render fallback title only when:
+  // 1. Image loading failed (<Image onError>)
+  // 2. OR fetchTitleLogo finished and confirmed no logo exists (activeUrl === null && !isPending)
+  // 3. OR fetch failed and no valid URL exists
+  const shouldShowFallback = imageLoadFailed || (activeUrl === null && !isPending) || (hasError && !activeUrl);
 
   if (shouldShowFallback || !activeUrl) {
     return (
       <View
-        onLayout={(e) => {
-          const w = e.nativeEvent.layout.width;
-          if (w > 40) setContainerWidth(w);
-        }}
         style={[
           styles.container,
-          { width: '100%' },
+          { maxWidth: adaptiveSizing.maxWidth },
           containerStyle,
         ]}
       >
@@ -254,13 +237,9 @@ export const NativeTitleLogo: React.FC<NativeTitleLogoProps> = ({
 
   return (
     <Animated.View
-      onLayout={(e) => {
-        const w = e.nativeEvent.layout.width;
-        if (w > 40) setContainerWidth(w);
-      }}
       style={[
         styles.container,
-        { width: '100%' },
+        { maxWidth: adaptiveSizing.maxWidth },
         containerStyle,
         { opacity: opacityAnim, transform: [{ scale: scaleAnim }] },
       ]}
@@ -268,8 +247,12 @@ export const NativeTitleLogo: React.FC<NativeTitleLogoProps> = ({
       {isSvg ? (
         <SvgUri
           uri={activeUrl}
-          width={targetWidth}
-          height={targetHeight}
+          width={
+            effectiveAspectRatio
+              ? Math.min(adaptiveSizing.height * effectiveAspectRatio, 340)
+              : 260
+          }
+          height={adaptiveSizing.height}
           onLoad={triggerEntrance}
           onError={handleSvgError}
         />
@@ -279,8 +262,10 @@ export const NativeTitleLogo: React.FC<NativeTitleLogoProps> = ({
           style={[
             styles.pngLogo,
             {
-              width: targetWidth,
-              height: targetHeight,
+              height: adaptiveSizing.height,
+              ...(effectiveAspectRatio
+                ? { aspectRatio: effectiveAspectRatio }
+                : { width: 260 }),
             },
           ]}
           resizeMode="contain"
@@ -304,7 +289,7 @@ export const NativeTitleLogo: React.FC<NativeTitleLogoProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    maxWidth: '100%',
+    maxWidth: '92%',
     justifyContent: 'center',
     alignItems: 'flex-start',
     marginVertical: 4,
@@ -312,19 +297,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   pngLogo: {
+    width: 260,
     maxWidth: '100%',
     zIndex: 1,
+    marginHorizontal: 4,
     marginVertical: 2,
     backgroundColor: 'transparent',
     ...(Platform.OS === 'web'
-      ? ({ filter: 'drop-shadow(0px 0px 8px rgba(255, 255, 255, 0.22))' } as any)
-      : Platform.OS === 'ios'
-      ? {
-          shadowColor: '#FFFFFF',
-          shadowOffset: { width: 0, height: 0 },
-          shadowOpacity: 0.25,
-          shadowRadius: 6,
-        }
+      ? ({ filter: 'drop-shadow(0px 2px 6px rgba(0, 0, 0, 0.7))' } as any)
       : {}),
   },
   fallbackTitle: {

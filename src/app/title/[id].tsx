@@ -178,44 +178,6 @@ export default function TitleDetailScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  // Auto-fetch real episode names & still thumbnails for the active season (e.g. Season 1 on load)
-  useEffect(() => {
-    let isMounted = true;
-    if (!item || item.type === 'movie') return;
-    const currentSeason = item.seasons?.find((s) => s.seasonNumber === selectedSeasonNumber);
-    const hasPlaceholders =
-      currentSeason &&
-      currentSeason.episodes.length > 0 &&
-      currentSeason.episodes.some((e) => e.title === `Episode ${e.episodeNumber}`);
-
-    const tmdbTvId =
-      item.tmdbId ||
-      item.externalIds?.tmdb ||
-      (item.id?.startsWith('tv-') ? item.id.replace('tv-', '') : undefined);
-
-    if (hasPlaceholders && tmdbTvId) {
-      tmdbService
-        .getSeasonEpisodes(tmdbTvId, selectedSeasonNumber)
-        .then((liveEpisodes) => {
-          if (isMounted && liveEpisodes && liveEpisodes.length > 0 && item.seasons) {
-            const updatedSeasons = item.seasons.map((s) =>
-              s.seasonNumber === selectedSeasonNumber
-                ? { ...s, episodes: liveEpisodes, episodeCount: liveEpisodes.length }
-                : s
-            );
-            const updatedItem = { ...item, seasons: updatedSeasons };
-            setItem(updatedItem);
-            cacheMediaItem(updatedItem);
-          }
-        })
-        .catch(() => {});
-    }
-
-    return () => {
-      isMounted = false;
-    };
-  }, [item, selectedSeasonNumber, cacheMediaItem]);
-
   const tracking = id ? getTrackingForTitle(id) : undefined;
 
   const startReviewEdit = () => {
@@ -265,32 +227,51 @@ export default function TitleDetailScreen() {
     return count;
   }, [item, batchSeasonNumber, batchEpisodeNumber]);
 
-  const handleSeasonSelect = async (seasonNum: number) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setSelectedSeasonNumber(seasonNum);
+  // Automatically fetch live episode titles & thumbnails for the selected season (including Season 1)
+  useEffect(() => {
+    let isMounted = true;
+    if (!item || !item.seasons) return;
 
-    const targetSeason = item?.seasons?.find((s) => s.seasonNumber === seasonNum);
-    const hasPlaceholders = targetSeason && targetSeason.episodes.some((e) => e.title === `Episode ${e.episodeNumber}`);
+    const targetSeason = item.seasons.find((s) => s.seasonNumber === selectedSeasonNumber);
+    const hasPlaceholders =
+      targetSeason &&
+      targetSeason.episodes.some(
+        (e) => !e.title || e.title === `Episode ${e.episodeNumber}` || !e.stillPath
+      );
     const tmdbTvId =
-      item?.tmdbId ||
-      item?.externalIds?.tmdb ||
-      (item?.id?.startsWith('tv-') ? item.id.replace('tv-', '') : undefined);
+      item.tmdbId ||
+      item.externalIds?.tmdb ||
+      (item.id.startsWith('tv-') ? item.id.replace('tv-', '') : undefined);
 
     if (hasPlaceholders && tmdbTvId) {
-      try {
-        const liveEpisodes = await tmdbService.getSeasonEpisodes(tmdbTvId, seasonNum);
-        if (liveEpisodes && liveEpisodes.length > 0 && item?.seasons) {
-          const updatedSeasons = item.seasons.map((s) =>
-            s.seasonNumber === seasonNum ? { ...s, episodes: liveEpisodes, episodeCount: liveEpisodes.length } : s
-          );
-          const updatedItem = { ...item, seasons: updatedSeasons };
-          setItem(updatedItem);
-          cacheMediaItem(updatedItem);
-        }
-      } catch {
-        // keep current
-      }
+      tmdbService
+        .getSeasonEpisodes(tmdbTvId, selectedSeasonNumber)
+        .then((liveEpisodes) => {
+          if (!isMounted || !liveEpisodes || liveEpisodes.length === 0) return;
+          setItem((prev) => {
+            if (!prev || !prev.seasons) return prev;
+            const updatedSeasons = prev.seasons.map((s) =>
+              s.seasonNumber === selectedSeasonNumber
+                ? { ...s, episodes: liveEpisodes, episodeCount: liveEpisodes.length }
+                : s
+            );
+            const updatedItem = { ...prev, seasons: updatedSeasons };
+            cacheMediaItem(updatedItem);
+            return updatedItem;
+          });
+        })
+        .catch(() => {});
     }
+
+    return () => {
+      isMounted = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item?.id, item?.tmdbId, item?.seasons?.length, selectedSeasonNumber]);
+
+  const handleSeasonSelect = (seasonNum: number) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setSelectedSeasonNumber(seasonNum);
   };
 
   if (!item) {
