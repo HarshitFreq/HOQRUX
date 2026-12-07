@@ -86,7 +86,7 @@ export default function PrivacyScreen() {
           <View style={styles.section}>
             <Text style={styles.heading}>6. Contact</Text>
             <Text style={styles.body}>
-              Questions or deletion requests can be sent to harshitchronicles@gmail.com.
+              Hoqrux is published by Larryplanet Labs. Questions or deletion requests can be sent to larryplanetlabs@gmail.com.
             </Text>
           </View>
         </View>
