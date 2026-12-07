@@ -1844,13 +1844,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 12,
     marginTop: 4,
   },
   seasonStatusText: {
     fontFamily: typography.fontMedium,
-    color: colors.textMuted,
-    fontSize: 9.5,
+    color: colors.textSecondary,
+    fontSize: 12,
   },
   seasonActionsGroup: {
     flexDirection: 'row',
@@ -1878,20 +1878,26 @@ const styles = StyleSheet.create({
   markSeasonBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
+    paddingVertical: 6,
+    paddingHorizontal: 11,
+    borderRadius: 4,
+    backgroundColor: 'rgba(255, 42, 42, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 42, 42, 0.35)',
   },
   markSeasonBtnClear: {
-    opacity: 0.8,
+    backgroundColor: colors.surface,
+    borderColor: colors.borderLight,
   },
   markSeasonText: {
     fontFamily: typography.fontBold,
     color: colors.accent,
-    fontSize: 9,
-    letterSpacing: Platform.OS === 'ios' ? 0.5 : 0,
+    fontSize: 11.5,
     includeFontPadding: false,
   },
   markSeasonTextClear: {
-    color: colors.textMuted,
+    color: colors.textSecondary,
   },
   sectionContainer: {
     marginBottom: 16,
