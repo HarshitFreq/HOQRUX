@@ -11,7 +11,7 @@
     "description": "Swiss Brutalist Personal Media Radar & Film Tracker",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.harshit.hoqrux",
+      "bundleIdentifier": "com.larryplanetlabs.hoqrux",
       "icon": {
         "light": "./assets/icon-light.png",
         "dark": "./assets/icon-dark.png",
@@ -19,7 +19,7 @@
       }
     },
     "android": {
-      "package": "com.harshit.hoqrux",
+      "package": "com.larryplanetlabs.hoqrux",
       "versionCode": 1,
       "permissions": [
         "POST_NOTIFICATIONS"
