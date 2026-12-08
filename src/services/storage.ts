@@ -49,6 +49,7 @@ const KEYS = {
   SETTINGS: '@hoqrux_settings_v1',
   SPOILER_FREE_MODE: '@hoqrux_spoiler_free_v1',
   TOP10_REGION: '@hoqrux_top10_region_v1',
+  FILM_STOCK: '@hoqrux_film_stock_v1',
   ONBOARDING_COMPLETED: '@hoqrux_onboarding_v1',
   MEDIA_CACHE: '@hoqrux_media_cache_v1',
   RECENT_SEARCHES: '@hoqrux_recent_searches_v1',

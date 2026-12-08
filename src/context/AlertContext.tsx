@@ -10,8 +10,10 @@ import * as Haptics from '../utils/haptics';
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { registerAlertHandler, AlertRequest } from '../utils/alerts';
+import { useThemeAccent } from './ThemeContext';
 
 export const AlertProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { theme } = useThemeAccent();
   const [queue, setQueue] = useState<AlertRequest[]>([]);
   const active = queue[0] || null;
 
@@ -102,11 +104,12 @@ export const AlertProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                       active.destructive
                         ? styles.confirmBtnDestructive
                         : styles.confirmBtnDefault,
+                      { backgroundColor: theme.accent },
                     ]}
                     onPress={handleConfirm}
                     activeOpacity={0.8}
                   >
-                    <Text style={styles.confirmText}>
+                    <Text style={[styles.confirmText, { color: theme.accentOnSolid }]}>
                       {active.confirmText || (active.mode === 'confirm' ? 'Confirm' : 'OK')}
                     </Text>
                   </TouchableOpacity>

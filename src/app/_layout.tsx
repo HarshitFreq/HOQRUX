@@ -12,6 +12,7 @@ import { AuthProvider } from '../context/AuthContext';
 import { TrackingProvider } from '../context/TrackingContext';
 import { QuickActionProvider } from '../context/QuickActionContext';
 import { AlertProvider } from '../context/AlertContext';
+import { FilmThemeProvider } from '../context/ThemeContext';
 import { initNotifications } from '../services/notificationService';
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
@@ -107,9 +108,10 @@ export default function RootLayout() {
       <AuthProvider>
         <TrackingProvider>
           <QuickActionProvider>
-            <AlertProvider>
-              <StatusBar style="light" />
-              <ThemeProvider value={HoqruxDarkTheme}>
+            <FilmThemeProvider>
+              <AlertProvider>
+                <StatusBar style="light" />
+                <ThemeProvider value={HoqruxDarkTheme}>
                 <Stack
               screenOptions={{
                 headerShown: false,
@@ -159,8 +161,9 @@ export default function RootLayout() {
                 }}
               />
               </Stack>
-              </ThemeProvider>
-            </AlertProvider>
+                </ThemeProvider>
+              </AlertProvider>
+            </FilmThemeProvider>
           </QuickActionProvider>
         </TrackingProvider>
       </AuthProvider>

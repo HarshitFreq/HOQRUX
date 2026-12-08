@@ -31,6 +31,7 @@ import { typography } from '../theme/typography';
 import { MediaItem } from '../services/types';
 import { useTracking } from '../context/TrackingContext';
 import { useQuickActions } from '../context/QuickActionContext';
+import { useThemeAccent } from '../context/ThemeContext';
 import { storageService } from '../services/storage';
 import { tmdbService } from '../services/tmdb';
 
@@ -57,6 +58,7 @@ export const Top10Shelf: React.FC<Top10ShelfProps> = memo(({
 }) => {
   const { cacheMediaItem } = useTracking();
   const { openQuickActions } = useQuickActions();
+  const { theme } = useThemeAccent();
   const [selectedRegion, setSelectedRegion] = useState<string>('GLOBAL');
   const [regionalItems, setRegionalItems] = useState<MediaItem[] | null>(null);
   const [isLoadingRegion, setIsLoadingRegion] = useState(false);
@@ -133,7 +135,13 @@ export const Top10Shelf: React.FC<Top10ShelfProps> = memo(({
             Top 10 Today
           </Text>
           <TouchableOpacity
-            style={[styles.badgePill, selectedRegion !== 'GLOBAL' && styles.badgePillActive]}
+            style={[
+              styles.badgePill,
+              selectedRegion !== 'GLOBAL' && [
+                styles.badgePillActive,
+                { borderColor: theme.accentBorder, backgroundColor: theme.accentSubtle },
+              ],
+            ]}
             onPress={() => {
               Haptics.selectionAsync();
               setIsPickerOpen(true);
@@ -141,7 +149,10 @@ export const Top10Shelf: React.FC<Top10ShelfProps> = memo(({
             activeOpacity={0.75}
           >
             <Text
-              style={[styles.badgeText, selectedRegion !== 'GLOBAL' && styles.badgeTextActive]}
+              style={[
+                styles.badgeText,
+                selectedRegion !== 'GLOBAL' && [styles.badgeTextActive, { color: theme.accent }],
+              ]}
               allowFontScaling={true}
               maxFontSizeMultiplier={1.2}
             >
@@ -150,7 +161,7 @@ export const Top10Shelf: React.FC<Top10ShelfProps> = memo(({
           </TouchableOpacity>
         </View>
         {isLoadingRegion ? (
-          <ActivityIndicator size="small" color={colors.accent} />
+          <ActivityIndicator size="small" color={theme.accent} />
         ) : (
           <Text
             style={styles.countText}
@@ -246,7 +257,7 @@ export const Top10Shelf: React.FC<Top10ShelfProps> = memo(({
                   <Text
                     style={[
                       styles.rankNumberText,
-                      isNumberOne && styles.rankOneText,
+                      isNumberOne && [styles.rankOneText, { color: theme.accent }],
                       { fontSize: dynamicRankSize, lineHeight: dynamicLineHeight },
                     ]}
                     allowFontScaling={true}
@@ -312,7 +323,13 @@ export const Top10Shelf: React.FC<Top10ShelfProps> = memo(({
                 return (
                   <TouchableOpacity
                     key={reg.code}
-                    style={[styles.regionRow, isActive && styles.regionRowActive]}
+                    style={[
+                      styles.regionRow,
+                      isActive && [
+                        styles.regionRowActive,
+                        { borderColor: theme.accentBorder, backgroundColor: theme.accentSubtle },
+                      ],
+                    ]}
                     onPress={() => handleSelectRegion(reg.code)}
                     activeOpacity={0.75}
                   >
@@ -320,7 +337,7 @@ export const Top10Shelf: React.FC<Top10ShelfProps> = memo(({
                       {reg.label}
                     </Text>
                     {isActive && (
-                      <Ionicons name="checkmark" size={15} color={colors.accent} />
+                      <Ionicons name="checkmark" size={15} color={theme.accent} />
                     )}
                   </TouchableOpacity>
                 );

@@ -8,6 +8,7 @@ import { Episode, MediaItem } from '../services/types';
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { useTracking } from '../context/TrackingContext';
+import { useThemeAccent } from '../context/ThemeContext';
 
 interface EpisodeItemProps {
   episode: Episode;
@@ -16,6 +17,7 @@ interface EpisodeItemProps {
 
 export const EpisodeItem: React.FC<EpisodeItemProps> = memo(({ episode, mediaItem }) => {
   const { getEpisodeProgress, toggleEpisodeWatched, markEpisodesUpTo, spoilerFreeMode } = useTracking();
+  const { theme } = useThemeAccent();
   const [expanded, setExpanded] = useState(false);
 
   const isWatched = getEpisodeProgress(
@@ -60,7 +62,12 @@ export const EpisodeItem: React.FC<EpisodeItemProps> = memo(({ episode, mediaIte
   const thumbUri = episode.stillPath || mediaItem.backdropPath || mediaItem.posterPath;
 
   return (
-    <View style={[styles.container, isWatched && styles.containerWatched]}>
+    <View
+      style={[
+        styles.container,
+        isWatched && [styles.containerWatched, { borderLeftColor: theme.accent }],
+      ]}
+    >
       {/* Episode Thumbnail */}
       <TouchableOpacity
         activeOpacity={0.8}
@@ -86,8 +93,8 @@ export const EpisodeItem: React.FC<EpisodeItemProps> = memo(({ episode, mediaIte
         )}
         {isWatched && (
           <View style={styles.thumbnailWatchedOverlay}>
-            <View style={styles.thumbnailWatchedBadge}>
-              <Ionicons name="checkmark-sharp" size={10} color="#FFFFFF" />
+            <View style={[styles.thumbnailWatchedBadge, { backgroundColor: theme.accent }]}>
+              <Ionicons name="checkmark-sharp" size={10} color={theme.accentOnSolid} />
             </View>
           </View>
         )}
@@ -102,7 +109,12 @@ export const EpisodeItem: React.FC<EpisodeItemProps> = memo(({ episode, mediaIte
         style={styles.content}
       >
         <View style={styles.headerRow}>
-          <Text style={[styles.episodeIndex, isWatched && styles.episodeIndexWatched]}>
+          <Text
+            style={[
+              styles.episodeIndex,
+              isWatched && [styles.episodeIndexWatched, { color: theme.accent }],
+            ]}
+          >
             E{epNumStr}
           </Text>
           <Text style={styles.slash}>/</Text>
@@ -145,8 +157,8 @@ export const EpisodeItem: React.FC<EpisodeItemProps> = memo(({ episode, mediaIte
               }}
               activeOpacity={0.8}
             >
-              <Ionicons name="play-forward-outline" size={12} color={colors.accent} />
-              <Text style={styles.batchLogBtnText}>
+              <Ionicons name="play-forward-outline" size={12} color={theme.accent} />
+              <Text style={[styles.batchLogBtnText, { color: theme.accent }]}>
                 Mark watched up to E{epNumStr}
               </Text>
             </TouchableOpacity>
@@ -159,12 +171,18 @@ export const EpisodeItem: React.FC<EpisodeItemProps> = memo(({ episode, mediaIte
         activeOpacity={0.75}
         onPress={handleToggle}
         hitSlop={{ top: 12, bottom: 12, left: 10, right: 12 }}
-        style={[styles.checkCircle, isWatched && styles.checkCircleDone]}
+        style={[
+          styles.checkCircle,
+          isWatched && [
+            styles.checkCircleDone,
+            { backgroundColor: theme.accent, borderColor: theme.accent },
+          ],
+        ]}
       >
         <Ionicons
           name="checkmark"
           size={14}
-          color={isWatched ? '#FFFFFF' : colors.textMuted}
+          color={isWatched ? theme.accentOnSolid : colors.textMuted}
         />
       </TouchableOpacity>
     </View>

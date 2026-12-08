@@ -30,6 +30,7 @@ import { MediaItem } from '../services/types';
 import { NativeTitleLogo } from './NativeTitleLogo';
 import { getCanonicalMediaType } from '../services/api/tmdbLogo';
 import { useTracking } from '../context/TrackingContext';
+import { useThemeAccent } from '../context/ThemeContext';
 
 interface HeroCarouselProps {
   items: MediaItem[];
@@ -43,6 +44,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = memo(({
   onSelectTitle,
 }) => {
   const top5Items = items.slice(0, 5);
+  const { theme } = useThemeAccent();
   const [currentIndex, setCurrentIndex] = useState(0);
   const {
     getTrackingForTitle,
@@ -335,10 +337,10 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = memo(({
 
           {/* Next Up Episode Pill (if series & watching) */}
           {isWatching && isSeries && (
-            <View style={styles.nextEpPill}>
-              <Ionicons name="play" size={8.5} color={colors.accent} style={{ marginRight: 5 }} />
+            <View style={[styles.nextEpPill, { borderColor: theme.accentBorder }]}>
+              <Ionicons name="play" size={8.5} color={theme.accent} style={{ marginRight: 5 }} />
               <Text
-                style={styles.nextEpPillText}
+                style={[styles.nextEpPillText, { color: theme.accent }]}
                 allowFontScaling={true}
                 maxFontSizeMultiplier={1.2}
                 numberOfLines={1}
@@ -436,18 +438,18 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = memo(({
                 onPress={() => handleToggleWatchlist(activeItem)}
                 style={[
                   styles.primaryWatchlistButton,
-                  isWatchlisted && styles.watchlistedActiveButton,
+                  isWatchlisted && [styles.watchlistedActiveButton, { borderColor: theme.accentBorder }],
                 ]}
               >
                 <Ionicons
                   name={isWatchlisted ? 'checkmark' : 'bookmark-outline'}
                   size={13}
-                  color={isWatchlisted ? colors.accent : colors.swissBlack}
+                  color={isWatchlisted ? theme.accent : colors.swissBlack}
                 />
                 <Text
                   style={[
                     styles.primaryButtonText,
-                    isWatchlisted && styles.watchlistedButtonText,
+                    isWatchlisted && [styles.watchlistedButtonText, { color: theme.accent }],
                   ]}
                   allowFontScaling={true}
                   maxFontSizeMultiplier={1.2}
@@ -499,7 +501,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = memo(({
                 onPress={() => transitionToSlide(idx, idx >= currentIndex ? 'left' : 'right')}
                 style={[
                   styles.timelineSegment,
-                  isActive && styles.timelineSegmentActive,
+                  isActive && [styles.timelineSegmentActive, { backgroundColor: theme.accent }],
                 ]}
               />
             );
