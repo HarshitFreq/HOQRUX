@@ -745,44 +745,52 @@ export default function TitleDetailScreen() {
                 <Text style={styles.castCountBadge}>{item.cast.length} actors</Text>
               </View>
               <View style={styles.castWrapGrid}>
-                {item.cast.map((c, i) => {
-                  const initials = (c.name || '?')
-                    .split(' ')
-                    .filter(Boolean)
-                    .map((n) => n[0])
-                    .slice(0, 2)
-                    .join('')
-                    .toUpperCase();
+                {(() => {
+                  const castCols = isDesktop ? 5 : 3;
+                  const castGap = 10;
+                  const castContainerW = (isDesktop ? Math.min(windowWidth, 1100) : windowWidth) - 32;
+                  const castCardW = Math.floor((castContainerW - castGap * (castCols - 1)) / castCols);
+                  const castPhotoH = Math.round(castCardW * 1.32);
 
-                  return (
-                    <View key={`${c.name}-${i}`} style={styles.castCardGrid}>
-                      <View style={styles.castPhotoWrapper}>
-                        {c.profilePath ? (
-                          <Image
-                            source={{ uri: c.profilePath }}
-                            style={styles.castPhoto}
-                            contentFit="cover"
-                            transition={150}
-                            cachePolicy="memory-disk"
-                          />
-                        ) : (
-                          <View style={styles.castPhotoFallback}>
-                            <Ionicons name="person" size={24} color={colors.textMuted} />
-                            <Text style={styles.castInitials}>{initials}</Text>
-                          </View>
-                        )}
-                      </View>
-                      <Text style={styles.actorName} numberOfLines={2}>
-                        {c.name}
-                      </Text>
-                      {c.character ? (
-                        <Text style={styles.characterName} numberOfLines={1}>
-                          {c.character}
+                  return item.cast.map((c, i) => {
+                    const initials = (c.name || '?')
+                      .split(' ')
+                      .filter(Boolean)
+                      .map((n) => n[0])
+                      .slice(0, 2)
+                      .join('')
+                      .toUpperCase();
+
+                    return (
+                      <View key={`${c.name}-${i}`} style={[styles.castCardGrid, { width: castCardW }]}>
+                        <View style={[styles.castPhotoWrapper, { width: castCardW, height: castPhotoH }]}>
+                          {c.profilePath ? (
+                            <Image
+                              source={{ uri: c.profilePath }}
+                              style={styles.castPhoto}
+                              contentFit="cover"
+                              transition={150}
+                              cachePolicy="memory-disk"
+                            />
+                          ) : (
+                            <View style={styles.castPhotoFallback}>
+                              <Ionicons name="person" size={24} color={colors.textMuted} />
+                              <Text style={styles.castInitials}>{initials}</Text>
+                            </View>
+                          )}
+                        </View>
+                        <Text style={styles.actorName} numberOfLines={1}>
+                          {c.name}
                         </Text>
-                      ) : null}
-                    </View>
-                  );
-                })}
+                        {c.character ? (
+                          <Text style={styles.characterName} numberOfLines={1}>
+                            {c.character}
+                          </Text>
+                        ) : null}
+                      </View>
+                    );
+                  });
+                })()}
               </View>
             </View>
           )}
@@ -1607,11 +1615,11 @@ const styles = StyleSheet.create({
   castWrapGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 12,
+    columnGap: 10,
+    rowGap: 16,
   },
   castCardGrid: {
-    width: 82,
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   similarGrid: {
     flexDirection: 'row',
