@@ -143,6 +143,14 @@ export default function RootLayout() {
                 }}
               />
               <Stack.Screen
+                name="onboarding"
+                options={{
+                  headerShown: false,
+                  animation: Platform.OS === 'web' ? 'none' : 'fade',
+                  contentStyle: { backgroundColor: colors.void },
+                }}
+              />
+              <Stack.Screen
                 name="+not-found"
                 options={{
                   headerShown: false,

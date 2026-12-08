@@ -20,6 +20,7 @@ import { router } from 'expo-router';
 import { feedback } from '../utils/feedback';
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
+import { storageService } from '../services/storage';
 
 type PlatformTab = 'ios' | 'android' | 'desktop';
 
@@ -41,8 +42,9 @@ export default function WelcomeScreen() {
   const initialPlatform = useMemo(() => detectUserPlatform(), []);
   const [selectedPlatform, setSelectedPlatform] = useState<PlatformTab>(initialPlatform);
 
-  const handleLaunchApp = () => {
+  const handleLaunchApp = async () => {
     feedback.tap();
+    await storageService.setOnboardingCompleted(true);
     router.replace('/(tabs)');
   };
 

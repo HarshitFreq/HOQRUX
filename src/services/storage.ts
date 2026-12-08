@@ -49,6 +49,7 @@ const KEYS = {
   SETTINGS: '@hoqrux_settings_v1',
   SPOILER_FREE_MODE: '@hoqrux_spoiler_free_v1',
   TOP10_REGION: '@hoqrux_top10_region_v1',
+  ONBOARDING_COMPLETED: '@hoqrux_onboarding_v1',
   MEDIA_CACHE: '@hoqrux_media_cache_v1',
   RECENT_SEARCHES: '@hoqrux_recent_searches_v1',
 };
@@ -364,6 +365,24 @@ export const storageService = {
       await AsyncStorage.setItem(KEYS.TOP10_REGION, region);
     } catch (e) {
       console.error('Failed to save Top 10 region', e);
+    }
+  },
+
+  // Onboarding
+  async getOnboardingCompleted(): Promise<boolean> {
+    try {
+      const val = await AsyncStorage.getItem(KEYS.ONBOARDING_COMPLETED);
+      return val === 'true';
+    } catch {
+      return false;
+    }
+  },
+
+  async setOnboardingCompleted(done: boolean): Promise<void> {
+    try {
+      await AsyncStorage.setItem(KEYS.ONBOARDING_COMPLETED, done ? 'true' : 'false');
+    } catch (e) {
+      console.error('Failed to save onboarding state', e);
     }
   },
 };

@@ -19,6 +19,7 @@ import { MediaItem } from '../../services/types';
 import { HomeDiscovery } from '../../components/HomeDiscovery';
 import { PosterCard } from '../../components/PosterCard';
 import { tmdbService } from '../../services/tmdb';
+import { storageService } from '../../services/storage';
 import { CategoryTabs, HomeCategory } from '../../components/CategoryTabs';
 import { ContinueWatchingShelf } from '../../components/ContinueWatchingShelf';
 import { airingCalendarService, AiringEpisode } from '../../services/airingCalendarService';
@@ -66,6 +67,22 @@ export default function NowScreen() {
   } = useTracking();
   const [selectedCategory, setSelectedCategory] = useState<HomeCategory>('all');
   const [radarEpisodes, setRadarEpisodes] = useState<AiringEpisode[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    storageService.getOnboardingCompleted().then((done) => {
+      if (!active || done) return;
+      if (Object.keys(tracking || {}).length > 0) {
+        storageService.setOnboardingCompleted(true);
+        return;
+      }
+      router.replace('/onboarding');
+    });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [becauseYouLiked, setBecauseYouLiked] = useState<{
     seedTitle: string;
     items: MediaItem[];
