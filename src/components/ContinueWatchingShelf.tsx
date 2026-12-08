@@ -26,7 +26,6 @@ import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { MediaItem } from '../services/types';
 import { useTracking } from '../context/TrackingContext';
-import { useThemeAccent } from '../context/ThemeContext';
 import { NativeTitleLogo } from './NativeTitleLogo';
 import { getCanonicalMediaType } from '../services/api/tmdbLogo';
 
@@ -38,7 +37,6 @@ export const ContinueWatchingShelf: React.FC<ContinueWatchingShelfProps> = memo(
   items,
 }) => {
   const { tracking, getShowProgress, toggleEpisodeWatched, setWatchStatus, spoilerFreeMode } = useTracking();
-  const { theme } = useThemeAccent();
 
   // Strictly filter out any completed films or 100% completed series
   const ongoingItems = useMemo(() => {
@@ -191,7 +189,6 @@ export const ContinueWatchingShelf: React.FC<ContinueWatchingShelfProps> = memo(
                     style={[
                       styles.progressFill,
                       {
-                        backgroundColor: theme.accent,
                         width: isMovie
                           ? '0%'
                           : `${Math.max(5, progress.percentage)}%`,
@@ -236,15 +233,15 @@ export const ContinueWatchingShelf: React.FC<ContinueWatchingShelfProps> = memo(
                 <TouchableOpacity
                   activeOpacity={0.8}
                   onPress={() => (isMovie ? handleMovieAction(item) : handleMarkWatched(item))}
-                  style={[styles.markWatchedButton, { borderColor: theme.accentBorder }]}
+                  style={styles.markWatchedButton}
                 >
                   <Ionicons
                     name="checkmark"
                     size={12}
-                    color={theme.accent}
+                    color={colors.accent}
                   />
                   <Text
-                    style={[styles.markWatchedText, { color: theme.accent }]}
+                    style={styles.markWatchedText}
                     allowFontScaling={true}
                     maxFontSizeMultiplier={1.2}
                   >

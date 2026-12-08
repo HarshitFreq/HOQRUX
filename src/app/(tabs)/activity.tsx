@@ -26,7 +26,6 @@ import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
 import { confirmAction, showAlert } from '../../utils/alerts';
 import { useTracking } from '../../context/TrackingContext';
-import { FILM_STOCK_LIST, useThemeAccent } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { AccountModal } from '../../components/AccountModal';
 import { LegalAboutModal } from '../../components/LegalAboutModal';
@@ -50,7 +49,6 @@ export default function ActivityScreen() {
     spoilerFreeMode,
     toggleSpoilerFreeMode,
   } = useTracking();
-  const { filmStock, theme, setFilmStock } = useThemeAccent();
   const [activeSegment, setActiveSegment] = useState<'history' | 'stats' | 'settings'>('history');
   const [notificationsActive, setNotificationsActive] = useState(true);
   const [autoSyncActive, setAutoSyncActive] = useState(true);
@@ -759,65 +757,11 @@ export default function ActivityScreen() {
               </View>
             </View>
 
-            {/* Film Stock Accent Theme Card */}
-            <View style={styles.settingsCard}>
-              <View style={styles.settingsHeaderRow}>
-                <View style={styles.settingsHeaderIconBox}>
-                  <Ionicons name="color-palette-outline" size={16} color={theme.accent} />
-                </View>
-                <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.settingsCardTitle}>FILM STOCK ACCENT</Text>
-                  <Text style={styles.settingsCardDesc}>
-                    Switch the cinema accent palette across controls, progress bars, and active states.
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.filmStockRow}>
-                {FILM_STOCK_LIST.map((preset) => {
-                  const isSelected = filmStock === preset.id;
-                  return (
-                    <TouchableOpacity
-                      key={preset.id}
-                      style={[
-                        styles.filmStockChip,
-                        isSelected && {
-                          borderColor: preset.accent,
-                          backgroundColor: preset.accentSubtle,
-                        },
-                      ]}
-                      onPress={() => {
-                        Haptics.selectionAsync();
-                        setFilmStock(preset.id);
-                      }}
-                      activeOpacity={0.75}
-                    >
-                      <View style={[styles.filmStockSwatch, { backgroundColor: preset.accent }]} />
-                      <View style={{ flex: 1 }}>
-                        <Text
-                          numberOfLines={1}
-                          style={[
-                            styles.filmStockName,
-                            isSelected && { color: colors.textPrimary },
-                          ]}
-                        >
-                          {preset.name.toUpperCase()}
-                        </Text>
-                        <Text numberOfLines={1} style={styles.filmStockSub}>
-                          {preset.subtitle}
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-
             {/* Spoiler-Free Mode Card */}
             <View style={styles.settingsCard}>
               <View style={styles.settingsHeaderRow}>
                 <View style={styles.settingsHeaderIconBox}>
-                  <Ionicons name="eye-off-outline" size={16} color={theme.accent} />
+                  <Ionicons name="eye-off-outline" size={16} color={colors.accent} />
                 </View>
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <Text style={styles.settingsCardTitle}>Spoiler-Free Mode</Text>
@@ -830,28 +774,15 @@ export default function ActivityScreen() {
               <View style={styles.settingActionRow}>
                 <Text style={styles.settingStatusLabel}>HIDE UNWATCHED SPOILERS</Text>
                 <TouchableOpacity
-                  style={[
-                    styles.toggleBtn,
-                    spoilerFreeMode && { borderColor: theme.accent, backgroundColor: theme.accentSubtle },
-                  ]}
+                  style={[styles.toggleBtn, spoilerFreeMode && styles.toggleBtnActive]}
                   onPress={() => {
                     Haptics.selectionAsync();
                     toggleSpoilerFreeMode();
                   }}
                   activeOpacity={0.7}
                 >
-                  <View
-                    style={[
-                      styles.toggleDot,
-                      spoilerFreeMode && { backgroundColor: theme.accent },
-                    ]}
-                  />
-                  <Text
-                    style={[
-                      styles.toggleText,
-                      spoilerFreeMode && { color: theme.accent },
-                    ]}
-                  >
+                  <View style={[styles.toggleDot, spoilerFreeMode && styles.toggleDotActive]} />
+                  <Text style={[styles.toggleText, spoilerFreeMode && styles.toggleTextActive]}>
                     {spoilerFreeMode ? 'ON' : 'OFF'}
                   </Text>
                 </TouchableOpacity>
@@ -875,15 +806,12 @@ export default function ActivityScreen() {
               <View style={styles.settingActionRow}>
                 <Text style={styles.settingStatusLabel}>HAPTIC ENGINE</Text>
                 <TouchableOpacity
-                  style={[
-                    styles.toggleBtn,
-                    hapticsActive && { borderColor: theme.accent, backgroundColor: theme.accentSubtle },
-                  ]}
+                  style={[styles.toggleBtn, hapticsActive && styles.toggleBtnActive]}
                   onPress={handleToggleHaptics}
                   activeOpacity={0.7}
                 >
-                  <View style={[styles.toggleDot, hapticsActive && { backgroundColor: theme.accent }]} />
-                  <Text style={[styles.toggleText, hapticsActive && { color: theme.accent }]}>
+                  <View style={[styles.toggleDot, hapticsActive && styles.toggleDotActive]} />
+                  <Text style={[styles.toggleText, hapticsActive && styles.toggleTextActive]}>
                     {hapticsActive ? 'ACTIVE' : 'OFF'}
                   </Text>
                 </TouchableOpacity>
@@ -1670,45 +1598,6 @@ const styles = StyleSheet.create({
     fontSize: 9,
     color: colors.textPrimary,
     letterSpacing: 0.8,
-    includeFontPadding: false,
-  },
-  filmStockRow: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderHairline,
-  },
-  filmStockChip: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    paddingVertical: 8,
-    paddingHorizontal: 8,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    borderRadius: 2,
-  },
-  filmStockSwatch: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    flexShrink: 0,
-  },
-  filmStockName: {
-    fontFamily: typography.fontBold,
-    fontSize: 9,
-    color: colors.textSecondary,
-    letterSpacing: 0.5,
-    includeFontPadding: false,
-  },
-  filmStockSub: {
-    fontFamily: typography.fontBody,
-    fontSize: 8.5,
-    color: colors.textMuted,
-    marginTop: 1,
     includeFontPadding: false,
   },
 });

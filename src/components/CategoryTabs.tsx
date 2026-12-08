@@ -15,7 +15,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { feedback } from '../utils/feedback';
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
-import { useThemeAccent } from '../context/ThemeContext';
 
 export type HomeCategory = 'all' | 'movies' | 'tv' | 'anime';
 
@@ -37,7 +36,6 @@ export const CategoryTabs: React.FC<CategoryTabsProps> = memo(({
 }) => {
   const { width: windowWidth } = useWindowDimensions();
   const isDesktop = Platform.OS === 'web' && windowWidth >= 768;
-  const { theme } = useThemeAccent();
 
   const handleTabPress = (cat: HomeCategory) => {
     feedback.toggle();
@@ -49,7 +47,7 @@ export const CategoryTabs: React.FC<CategoryTabsProps> = memo(({
       {/* Top Branding Bar */}
       <View style={[styles.topRow, isDesktop && styles.topRowDesktop]}>
         <Text
-          style={[styles.logoTitle, { color: theme.accent }]}
+          style={styles.logoTitle}
           allowFontScaling={true}
           maxFontSizeMultiplier={1.25}
         >
@@ -79,18 +77,13 @@ export const CategoryTabs: React.FC<CategoryTabsProps> = memo(({
                 style={[
                   styles.segmentItem,
                   isLast && { borderRightWidth: 0 },
-                  isActive && [
-                    styles.segmentItemActive,
-                    { backgroundColor: theme.accentSubtle, borderBottomColor: theme.accent },
-                  ],
+                  isActive && styles.segmentItemActive,
                 ]}
               >
                 <Text
                   style={[
                     styles.segmentText,
-                    isActive
-                      ? [styles.segmentTextActive, { color: theme.accent }]
-                      : styles.segmentTextInactive,
+                    isActive ? styles.segmentTextActive : styles.segmentTextInactive,
                   ]}
                 >
                   {tab.label}
