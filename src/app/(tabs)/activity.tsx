@@ -29,6 +29,7 @@ import { useTracking } from '../../context/TrackingContext';
 import { useAuth } from '../../context/AuthContext';
 import { AccountModal } from '../../components/AccountModal';
 import { LegalAboutModal } from '../../components/LegalAboutModal';
+import { AppIconPicker } from '../../components/AppIconPicker';
 
 export default function ActivityScreen() {
   const { user, isAuthenticated, signOut, deleteAccount } = useAuth();
@@ -709,22 +710,21 @@ export default function ActivityScreen() {
             contentContainerStyle={styles.settingsScrollContent}
             showsVerticalScrollIndicator={false}
           >
-            {/* Release Radar Notifications Card */}
-            <View style={styles.settingsCard}>
-              <View style={styles.settingsHeaderRow}>
-                <View style={styles.settingsHeaderIconBox}>
-                  <Ionicons name="notifications" size={16} color={colors.accent} />
-                </View>
-                <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.settingsCardTitle}>RELEASE RADAR NOTIFICATIONS</Text>
-                  <Text style={styles.settingsCardDesc}>
-                    Alerts on air dates for scheduled episodes and theatrical releases in your queue.
-                  </Text>
-                </View>
-              </View>
+            {/* APPEARANCE */}
+            <Text style={styles.settingsSectionLabel}>APPEARANCE</Text>
+            <AppIconPicker />
 
-              <View style={styles.settingActionRow}>
-                <Text style={styles.settingStatusLabel}>NOTIFICATIONS</Text>
+            {/* PREFERENCES */}
+            <Text style={styles.settingsSectionLabel}>PREFERENCES</Text>
+            <View style={styles.settingsGroupCard}>
+              <View style={styles.settingRow}>
+                <View style={styles.settingRowLeft}>
+                  <Ionicons name="notifications-outline" size={16} color={colors.accent} />
+                  <View style={styles.settingRowText}>
+                    <Text style={styles.settingRowTitle}>Release Radar</Text>
+                    <Text style={styles.settingRowSub}>Air-date alerts for your queue</Text>
+                  </View>
+                </View>
                 <TouchableOpacity
                   style={[styles.toggleBtn, notificationsActive && styles.toggleBtnActive]}
                   onPress={handleToggleNotifications}
@@ -732,17 +732,18 @@ export default function ActivityScreen() {
                 >
                   <View style={[styles.toggleDot, notificationsActive && styles.toggleDotActive]} />
                   <Text style={[styles.toggleText, notificationsActive && styles.toggleTextActive]}>
-                    {notificationsActive ? 'ENABLED' : 'MUTED'}
+                    {notificationsActive ? 'ON' : 'OFF'}
                   </Text>
                 </TouchableOpacity>
               </View>
 
-              <View style={[styles.settingActionRow, { marginTop: 10 }]}>
-                <View style={{ flex: 1, marginRight: 10 }}>
-                  <Text style={styles.settingStatusLabel}>AUTO-SYNC QUEUE RADAR</Text>
-                  <Text style={styles.settingSubDesc}>
-                    Auto-schedules 9:00 AM alerts for all upcoming broadcasts in queue
-                  </Text>
+              <View style={[styles.settingRow, styles.settingRowBorder]}>
+                <View style={styles.settingRowLeft}>
+                  <Ionicons name="sync-outline" size={16} color={colors.textSecondary} />
+                  <View style={styles.settingRowText}>
+                    <Text style={styles.settingRowTitle}>Auto-Sync Queue</Text>
+                    <Text style={styles.settingRowSub}>Daily 9:00 AM broadcast alerts</Text>
+                  </View>
                 </View>
                 <TouchableOpacity
                   style={[styles.toggleBtn, autoSyncActive && styles.toggleBtnActive]}
@@ -751,28 +752,19 @@ export default function ActivityScreen() {
                 >
                   <View style={[styles.toggleDot, autoSyncActive && styles.toggleDotActive]} />
                   <Text style={[styles.toggleText, autoSyncActive && styles.toggleTextActive]}>
-                    {autoSyncActive ? 'ACTIVE' : 'OFF'}
+                    {autoSyncActive ? 'ON' : 'OFF'}
                   </Text>
                 </TouchableOpacity>
               </View>
-            </View>
 
-            {/* Spoiler-Free Mode Card */}
-            <View style={styles.settingsCard}>
-              <View style={styles.settingsHeaderRow}>
-                <View style={styles.settingsHeaderIconBox}>
+              <View style={[styles.settingRow, styles.settingRowBorder]}>
+                <View style={styles.settingRowLeft}>
                   <Ionicons name="eye-off-outline" size={16} color={colors.accent} />
+                  <View style={styles.settingRowText}>
+                    <Text style={styles.settingRowTitle}>Spoiler-Free Mode</Text>
+                    <Text style={styles.settingRowSub}>Hide unwatched episode info</Text>
+                  </View>
                 </View>
-                <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.settingsCardTitle}>Spoiler-Free Mode</Text>
-                  <Text style={styles.settingsCardDesc}>
-                    Hide episode titles, thumbnails, and descriptions for episodes you haven&apos;t watched yet.
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.settingActionRow}>
-                <Text style={styles.settingStatusLabel}>HIDE UNWATCHED SPOILERS</Text>
                 <TouchableOpacity
                   style={[styles.toggleBtn, spoilerFreeMode && styles.toggleBtnActive]}
                   onPress={() => {
@@ -787,24 +779,15 @@ export default function ActivityScreen() {
                   </Text>
                 </TouchableOpacity>
               </View>
-            </View>
 
-            {/* Tactile Haptics Card */}
-            <View style={styles.settingsCard}>
-              <View style={styles.settingsHeaderRow}>
-                <View style={styles.settingsHeaderIconBox}>
-                  <Ionicons name="hardware-chip" size={16} color={colors.textPrimary} />
+              <View style={[styles.settingRow, styles.settingRowBorder]}>
+                <View style={styles.settingRowLeft}>
+                  <Ionicons name="hardware-chip-outline" size={16} color={colors.textSecondary} />
+                  <View style={styles.settingRowText}>
+                    <Text style={styles.settingRowTitle}>Haptic Feedback</Text>
+                    <Text style={styles.settingRowSub}>Tactile taps & sliders</Text>
+                  </View>
                 </View>
-                <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.settingsCardTitle}>TACTILE HAPTIC FEEDBACK</Text>
-                  <Text style={styles.settingsCardDesc}>
-                    Crisp physical vibration feedback on episode marks, tab changes, and rating sliders.
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.settingActionRow}>
-                <Text style={styles.settingStatusLabel}>HAPTIC ENGINE</Text>
                 <TouchableOpacity
                   style={[styles.toggleBtn, hapticsActive && styles.toggleBtnActive]}
                   onPress={handleToggleHaptics}
@@ -812,59 +795,38 @@ export default function ActivityScreen() {
                 >
                   <View style={[styles.toggleDot, hapticsActive && styles.toggleDotActive]} />
                   <Text style={[styles.toggleText, hapticsActive && styles.toggleTextActive]}>
-                    {hapticsActive ? 'ACTIVE' : 'OFF'}
+                    {hapticsActive ? 'ON' : 'OFF'}
                   </Text>
                 </TouchableOpacity>
               </View>
             </View>
 
-            {/* PWA Installation Card */}
-            <View style={styles.settingsCard}>
-              <View style={styles.settingsHeaderRow}>
-                <View style={styles.settingsHeaderIconBox}>
-                  <Ionicons name="download-outline" size={16} color={colors.accent} />
+            {/* SYSTEM */}
+            <Text style={styles.settingsSectionLabel}>SYSTEM</Text>
+            <View style={styles.settingsGroupCard}>
+              {Platform.OS === 'web' && (
+                <View style={styles.settingRow}>
+                  <View style={styles.settingRowLeft}>
+                    <Ionicons name="download-outline" size={16} color={colors.accent} />
+                    <View style={styles.settingRowText}>
+                      <Text style={styles.settingRowTitle}>Install App (PWA)</Text>
+                      <Text style={styles.settingRowSub}>Add to home screen or dock</Text>
+                    </View>
+                  </View>
+                  <TouchableOpacity
+                    style={[styles.toggleBtn, styles.toggleBtnActive]}
+                    onPress={() => {
+                      feedback.tap();
+                      router.push('/welcome');
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={[styles.toggleText, styles.toggleTextActive]}>GUIDE →</Text>
+                  </TouchableOpacity>
                 </View>
-                <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.settingsCardTitle}>INSTALL AS APP // PWA GUIDE</Text>
-                  <Text style={styles.settingsCardDesc}>
-                    Add Hoqrux to your home screen or desktop dock for full-screen mode, instant offline launch, and zero browser bars.
-                  </Text>
-                </View>
-              </View>
+              )}
 
-              <View style={styles.settingActionRow}>
-                <Text style={styles.settingStatusLabel}>PROGRESSIVE WEB APP</Text>
-                <TouchableOpacity
-                  style={[styles.toggleBtn, styles.toggleBtnActive]}
-                  onPress={() => {
-                    feedback.tap();
-                    router.push('/welcome');
-                  }}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons name="open-outline" size={12} color={colors.accent} />
-                  <Text style={[styles.toggleText, styles.toggleTextActive]}>
-                    INSTALL GUIDE →
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Data & Compliance Card */}
-            <View style={styles.settingsCard}>
-              <View style={styles.settingsHeaderRow}>
-                <View style={styles.settingsHeaderIconBox}>
-                  <Ionicons name="shield-checkmark" size={16} color={colors.textPrimary} />
-                </View>
-                <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.settingsCardTitle}>SYSTEM & COMPLIANCE</Text>
-                  <Text style={styles.settingsCardDesc}>
-                    Architecture, data storage details, and privacy documentation.
-                  </Text>
-                </View>
-              </View>
-
-              <View style={[styles.settingActionRow, { gap: 8 }]}>
+              <View style={[styles.systemBtnRow, Platform.OS === 'web' && styles.settingRowBorder]}>
                 <TouchableOpacity
                   style={[styles.settingsActionBtn, { flex: 1 }]}
                   onPress={() => {
@@ -873,8 +835,8 @@ export default function ActivityScreen() {
                   }}
                   activeOpacity={0.7}
                 >
-                  <Ionicons name="document-text-outline" size={12} color={colors.textPrimary} style={{ marginRight: 4 }} />
-                  <Text style={styles.settingsActionBtnText}>LEGAL & POLICIES</Text>
+                  <Ionicons name="document-text-outline" size={13} color={colors.textPrimary} style={{ marginRight: 5 }} />
+                  <Text style={styles.settingsActionBtnText}>LEGAL & PRIVACY</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -882,8 +844,8 @@ export default function ActivityScreen() {
                   onPress={handleClearHistory}
                   activeOpacity={0.7}
                 >
-                  <Ionicons name="trash-outline" size={12} color={colors.accent} style={{ marginRight: 4 }} />
-                  <Text style={[styles.settingsActionBtnText, { color: colors.accent }]}>DATA CLEAR</Text>
+                  <Ionicons name="trash-outline" size={13} color={colors.accent} style={{ marginRight: 5 }} />
+                  <Text style={[styles.settingsActionBtnText, { color: colors.accent }]}>CLEAR HISTORY</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -1487,52 +1449,62 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   settingsScrollContent: {
-    paddingBottom: Platform.OS === 'web' ? 84 : 24,
-    gap: 12,
+    paddingBottom: Platform.OS === 'web' ? 84 : 28,
+    gap: 10,
   },
-  settingsCard: {
+  settingsSectionLabel: {
+    fontFamily: typography.fontBold,
+    fontSize: 10,
+    color: colors.textMuted,
+    letterSpacing: 1.4,
+    marginTop: 6,
+    marginBottom: -2,
+    includeFontPadding: false,
+  },
+  settingsGroupCard: {
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 14,
-    borderRadius: 2,
+    borderRadius: 6,
+    overflow: 'hidden',
   },
-  settingsHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginBottom: 12,
-  },
-  settingsHeaderIconBox: {
-    width: 32,
-    height: 32,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    borderRadius: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  settingsCardTitle: {
-    fontFamily: typography.fontBlack,
-    fontSize: 11,
-    color: colors.textPrimary,
-    letterSpacing: Platform.OS === 'ios' ? 1 : 0,
-    includeFontPadding: false,
-    marginBottom: 3,
-  },
-  settingsCardDesc: {
-    fontFamily: typography.fontBody,
-    fontSize: 10.5,
-    color: colors.textMuted,
-    lineHeight: 15,
-  },
-  settingActionRow: {
+  settingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 12,
+  },
+  settingRowBorder: {
     borderTopWidth: 1,
     borderTopColor: colors.borderHairline,
+  },
+  settingRowLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+  },
+  settingRowText: {
+    flex: 1,
+  },
+  settingRowTitle: {
+    fontFamily: typography.fontBold,
+    fontSize: 12.5,
+    color: colors.textPrimary,
+    includeFontPadding: false,
+  },
+  settingRowSub: {
+    fontFamily: typography.fontBody,
+    fontSize: 11,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  systemBtnRow: {
+    flexDirection: 'row',
+    gap: 8,
+    padding: 12,
   },
   toggleBtn: {
     flexDirection: 'row',
@@ -1542,7 +1514,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.borderLight,
-    borderRadius: 2,
+    borderRadius: 3,
     gap: 6,
   },
   toggleBtnActive: {
@@ -1568,34 +1540,20 @@ const styles = StyleSheet.create({
   toggleTextActive: {
     color: colors.accent,
   },
-  settingStatusLabel: {
-    fontFamily: typography.fontBold,
-    fontSize: 9.5,
-    color: colors.textMuted,
-    letterSpacing: Platform.OS === 'ios' ? 1 : 0.5,
-    includeFontPadding: false,
-  },
-  settingSubDesc: {
-    fontFamily: typography.fontBody,
-    fontSize: 9.5,
-    color: colors.textMuted,
-    lineHeight: 13,
-    marginTop: 2,
-  },
   settingsActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 6,
+    paddingVertical: 8,
     paddingHorizontal: 10,
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.borderLight,
-    borderRadius: 2,
+    borderRadius: 3,
     justifyContent: 'center',
   },
   settingsActionBtnText: {
     fontFamily: typography.fontBold,
-    fontSize: 9,
+    fontSize: 9.5,
     color: colors.textPrimary,
     letterSpacing: 0.8,
     includeFontPadding: false,

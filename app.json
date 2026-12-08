@@ -49,7 +49,36 @@
           "defaultChannel": "release-radar"
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-alternate-app-icons",
+        [
+          {
+            "name": "Signal",
+            "ios": "./assets/icons/icon-signal.png",
+            "android": {
+              "foregroundImage": "./assets/icons/icon-signal-fg.png",
+              "backgroundColor": "#E50914"
+            }
+          },
+          {
+            "name": "Alabaster",
+            "ios": "./assets/icons/icon-alabaster.png",
+            "android": {
+              "foregroundImage": "./assets/icons/icon-alabaster-fg.png",
+              "backgroundColor": "#F4F4F0"
+            }
+          },
+          {
+            "name": "Chrome",
+            "ios": "./assets/icons/icon-chrome.png",
+            "android": {
+              "foregroundImage": "./assets/icons/icon-chrome-fg.png",
+              "backgroundColor": "#141418"
+            }
+          }
+        ]
+      ]
     ],
     "extra": {
       "router": {
