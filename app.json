@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "LIMON",
+    "name": "limon",
     "slug": "hoqrux",
     "scheme": "hoqrux",
     "version": "1.0.0",
@@ -32,6 +32,8 @@
       "predictiveBackGestureEnabled": true
     },
     "web": {
+      "name": "limon",
+      "shortName": "limon",
       "favicon": "./assets/favicon.png",
       "bundler": "metro",
       "output": "single"
