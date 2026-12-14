@@ -90,7 +90,7 @@ export const ContinueWatchingShelf: React.FC<ContinueWatchingShelfProps> = memo(
           allowFontScaling={true}
           maxFontSizeMultiplier={1.25}
         >
-          Continue Watching
+          Queue
         </Text>
         <Text
           style={styles.countText}
@@ -170,19 +170,6 @@ export const ContinueWatchingShelf: React.FC<ContinueWatchingShelfProps> = memo(
                   />
                 </View>
 
-                {/* Top Right Pill: e.g. 42% or Film */}
-                <View style={styles.cardRatioBadge}>
-                  <Text
-                    style={styles.cardRatioText}
-                    allowFontScaling={true}
-                    maxFontSizeMultiplier={1.2}
-                  >
-                    {isMovie
-                      ? 'FILM'
-                      : `${progress.percentage}%`}
-                  </Text>
-                </View>
-
                 {/* Bottom Progress Bar */}
                 <View style={styles.progressTrack}>
                   <View
@@ -214,18 +201,8 @@ export const ContinueWatchingShelf: React.FC<ContinueWatchingShelfProps> = memo(
                     maxFontSizeMultiplier={1.25}
                   >
                     {isMovie
-                      ? item.title
+                      ? `${item.releaseYear} · Want to Watch`
                       : `S${currentSeason} · E${nextEp}${!spoilerFreeMode && epData?.title ? ` · ${epData.title}` : ''}`}
-                  </Text>
-                  <Text
-                    style={styles.episodeTitle}
-                    numberOfLines={1}
-                    allowFontScaling={true}
-                    maxFontSizeMultiplier={1.2}
-                  >
-                    {isMovie
-                      ? `${item.releaseYear} • Want to Watch`
-                      : item.title}
                   </Text>
                 </TouchableOpacity>
 
@@ -238,7 +215,7 @@ export const ContinueWatchingShelf: React.FC<ContinueWatchingShelfProps> = memo(
                   <Ionicons
                     name="checkmark"
                     size={12}
-                    color={colors.accent}
+                    color={colors.accentSoft}
                   />
                   <Text
                     style={styles.markWatchedText}
@@ -261,15 +238,15 @@ ContinueWatchingShelf.displayName = 'ContinueWatchingShelf';
 
 const styles = StyleSheet.create({
   sectionContainer: {
-    marginBottom: 26,
+    marginBottom: 22,
   },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 12,
     paddingHorizontal: 16,
-    paddingBottom: 6,
+    paddingBottom: 7,
     borderBottomWidth: 1,
     borderBottomColor: colors.borderHairline,
   },
@@ -279,34 +256,9 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontFamily: typography.fontBold,
-    fontSize: 11,
+    fontSize: 15.5,
+    letterSpacing: -0.2,
     color: colors.textPrimary,
-    letterSpacing: Platform.OS === 'ios' ? 1.5 : 0.2,
-    includeFontPadding: false,
-  },
-  badgePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surfaceHighlight,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 6,
-    paddingVertical: 1.5,
-    borderRadius: 2,
-    marginLeft: 8,
-  },
-  activeDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.accent,
-    marginRight: 4,
-  },
-  badgeText: {
-    fontFamily: typography.fontBold,
-    fontSize: 8,
-    color: colors.textSecondary,
-    letterSpacing: Platform.OS === 'ios' ? 0.8 : 0,
     includeFontPadding: false,
   },
   countText: {
@@ -320,17 +272,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   landscapeCard: {
-    width: 246,
-    marginRight: 14,
+    width: 196,
+    marginRight: 10,
     backgroundColor: colors.surfaceElevated,
-    borderRadius: 4,
+    borderRadius: 6,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: colors.border,
   },
   backdropWrapper: {
-    width: 246,
-    height: 138.4, // Exact 16:9 ratio
+    width: 196,
+    height: 110.25, // Exact 16:9 ratio
     backgroundColor: colors.surface,
     position: 'relative',
     overflow: 'hidden',
@@ -357,21 +309,21 @@ const styles = StyleSheet.create({
   },
   thumbnailLogoContainer: {
     position: 'absolute',
-    bottom: 8,
-    left: 10,
-    maxWidth: 160,
+    bottom: 6,
+    left: 8,
+    maxWidth: 130,
     justifyContent: 'flex-end',
     alignItems: 'flex-start',
   },
   thumbnailLogo: {
-    maxWidth: 160,
+    maxWidth: 130,
     justifyContent: 'flex-end',
     alignItems: 'flex-start',
   },
   thumbnailFallbackTitle: {
     fontFamily: typography.fontBlack,
     fontSize: 11,
-    color: '#FFFFFF',
+    color: colors.textPrimary,
     letterSpacing: Platform.OS === 'ios' ? 0.5 : 0,
     textShadowColor: 'rgba(0, 0, 0, 0.9)',
     textShadowOffset: { width: 0, height: 1 },
@@ -386,7 +338,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderHairline,
     paddingHorizontal: 5,
     paddingVertical: 2,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   cardTopBadgeText: {
     fontFamily: typography.fontBold,
@@ -394,23 +346,6 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     letterSpacing: Platform.OS === 'ios' ? 0.8 : 0,
     includeFontPadding: false,
-  },
-  cardRatioBadge: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    backgroundColor: 'rgba(5, 5, 7, 0.85)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 2,
-  },
-  cardRatioText: {
-    fontFamily: typography.fontBold,
-    fontSize: 8.5,
-    color: '#FFFFFF',
-    letterSpacing: 0.5,
   },
   progressTrack: {
     position: 'absolute',
@@ -422,10 +357,11 @@ const styles = StyleSheet.create({
   },
   progressFill: {
     height: '100%',
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentSoft,
   },
   cardDetails: {
-    padding: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -433,40 +369,33 @@ const styles = StyleSheet.create({
   },
   cardTextCol: {
     flex: 1,
-    marginRight: 8,
+    marginRight: 6,
   },
   itemTitle: {
     fontFamily: typography.fontBold,
-    fontSize: 12,
+    fontSize: 11,
     color: colors.textPrimary,
     letterSpacing: Platform.OS === 'ios' ? 0.2 : 0,
     includeFontPadding: false,
   },
-  episodeTitle: {
-    fontFamily: typography.fontMedium,
-    fontSize: 10,
-    color: colors.textSecondary,
-    includeFontPadding: false,
-    marginTop: 2,
-  },
   markWatchedButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(229, 9, 20, 0.12)',
+    backgroundColor: colors.accentSoftBg,
     borderWidth: 1,
-    borderColor: colors.accent,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 2,
+    borderColor: colors.accentSoftBorder,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 8,
   },
   markWatchedButtonDone: {
-    backgroundColor: 'rgba(255, 30, 0, 0.08)',
-    borderColor: colors.accentBorder,
+    backgroundColor: colors.accentSoftBg,
+    borderColor: colors.accentSoftBorder,
   },
   markWatchedText: {
     fontFamily: typography.fontBold,
     fontSize: 9,
-    color: colors.accent,
+    color: colors.accentSoft,
     letterSpacing: Platform.OS === 'ios' ? 0.5 : 0,
     marginLeft: 3,
     includeFontPadding: false,

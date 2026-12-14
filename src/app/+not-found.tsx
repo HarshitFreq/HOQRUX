@@ -46,7 +46,7 @@ export default function NotFoundScreen() {
         </View>
 
         {/* Footer Swiss Monospace Tag */}
-        <Text style={styles.footerTag}>HOQRUX // BROADCAST SUBSYSTEM v1.0.0</Text>
+        <Text style={styles.footerTag}>limon · v1.0.0</Text>
       </SafeAreaView>
     </>
   );
@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderLight,
     padding: 24,
-    borderRadius: 2,
+    borderRadius: 8,
     alignItems: 'flex-start',
   },
   badgeRow: {
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   statusDot: {
     width: 6,
     height: 6,
-    borderRadius: 3,
+    borderRadius: 8,
     backgroundColor: colors.accent,
     marginRight: 6,
   },
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.textPrimary,
     paddingVertical: 12,
     paddingHorizontal: 20,
-    borderRadius: 2,
+    borderRadius: 8,
     width: '100%',
   },
   returnButtonText: {

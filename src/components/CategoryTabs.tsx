@@ -1,13 +1,3 @@
-/**
- * CategoryTabs & Sticky Top Bar Component
- * 
- * Swiss Precision Segmented Rail & Brand Header:
- * - Prominent Asimovian brand title 'HOQRUX'.
- * - Full-width segmented category rail (ALL, CINEMA, SERIES, ANIME).
- * - Active segment indicator with vermilion accent dot.
- * - Hairline perimeter borders and zero glassmorphism.
- */
-
 import React, { memo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Platform, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
@@ -24,10 +14,10 @@ interface CategoryTabsProps {
 }
 
 const CATEGORIES: { id: HomeCategory; label: string }[] = [
-  { id: 'all', label: 'ALL' },
-  { id: 'movies', label: 'FILMS' },
-  { id: 'tv', label: 'SERIES' },
-  { id: 'anime', label: 'ANIME' },
+  { id: 'all', label: 'All' },
+  { id: 'movies', label: 'Films' },
+  { id: 'tv', label: 'Series' },
+  { id: 'anime', label: 'Anime' },
 ];
 
 export const CategoryTabs: React.FC<CategoryTabsProps> = memo(({
@@ -44,54 +34,57 @@ export const CategoryTabs: React.FC<CategoryTabsProps> = memo(({
 
   return (
     <View style={styles.stickyHeaderContainer}>
-      {/* Top Branding Bar */}
-      <View style={[styles.topRow, isDesktop && styles.topRowDesktop]}>
+      <View style={[styles.topRow, isDesktop && styles.desktopCenter]}>
         <Text
           style={styles.logoTitle}
           allowFontScaling={true}
           maxFontSizeMultiplier={1.25}
         >
-          HOQRUX
+          limon
         </Text>
 
-        <TouchableOpacity
-          style={styles.searchIconButton}
-          onPress={() => router.push('/(tabs)/search')}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="search" size={17} color={colors.textPrimary} />
-        </TouchableOpacity>
+        <View style={styles.rightActions}>
+          <TouchableOpacity
+            style={styles.iconButton}
+            onPress={() => {
+              feedback.tap();
+              router.push('/radar');
+            }}
+            activeOpacity={0.7}
+            accessibilityLabel="Release Radar"
+          >
+            <Ionicons name="radio-outline" size={17} color={colors.accent} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.iconButton}
+            onPress={() => {
+              feedback.tap();
+              router.push('/(tabs)/search');
+            }}
+            activeOpacity={0.7}
+            accessibilityLabel="Search"
+          >
+            <Ionicons name="search" size={17} color={colors.textPrimary} />
+          </TouchableOpacity>
+        </View>
       </View>
 
-      {/* Swiss Precision Segmented Category Rail */}
-      <View style={[styles.tabsRow, isDesktop && styles.tabsRowDesktop]}>
-        <View style={styles.segmentedRail}>
-          {CATEGORIES.map((tab, idx) => {
-            const isActive = selectedCategory === tab.id;
-            const isLast = idx === CATEGORIES.length - 1;
-            return (
-              <TouchableOpacity
-                key={tab.id}
-                activeOpacity={0.8}
-                onPress={() => handleTabPress(tab.id)}
-                style={[
-                  styles.segmentItem,
-                  isLast && { borderRightWidth: 0 },
-                  isActive && styles.segmentItemActive,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.segmentText,
-                    isActive ? styles.segmentTextActive : styles.segmentTextInactive,
-                  ]}
-                >
-                  {tab.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+      <View style={[styles.tabsRow, isDesktop && styles.desktopCenter]}>
+        {CATEGORIES.map((tab) => {
+          const isActive = selectedCategory === tab.id;
+          return (
+            <TouchableOpacity
+              key={tab.id}
+              activeOpacity={0.8}
+              onPress={() => handleTabPress(tab.id)}
+              style={[styles.tabItem, isActive && styles.tabItemActive]}
+            >
+              <Text style={[styles.tabText, isActive && styles.tabTextActive]}>
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
     </View>
   );
@@ -102,80 +95,65 @@ CategoryTabs.displayName = 'CategoryTabs';
 const styles = StyleSheet.create({
   stickyHeaderContainer: {
     backgroundColor: colors.void,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-    paddingTop: Platform.OS === 'web' ? ('max(env(safe-area-inset-top, 0px), 12px)' as any) : 4,
-    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderHairline,
+    paddingTop: Platform.OS === 'web' ? ('max(env(safe-area-inset-top, 0px), 12px)' as any) : 6,
     zIndex: 50,
+  },
+  desktopCenter: {
+    maxWidth: 1280,
+    width: '100%',
+    alignSelf: 'center',
   },
   topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    marginBottom: 10,
-  },
-  topRowDesktop: {
-    maxWidth: 1280,
-    width: '100%',
-    alignSelf: 'center',
+    marginBottom: 8,
   },
   logoTitle: {
-    fontFamily: typography.fontBrand,
-    fontSize: 22,
-    color: colors.accent,
-    letterSpacing: Platform.OS === 'ios' ? 2 : 0,
+    fontFamily: typography.fontLogo,
+    fontSize: 33,
+    color: colors.brandAccent,
+    letterSpacing: 0.4,
     includeFontPadding: false,
   },
-  searchIconButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 2,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceElevated,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabsRow: {
-    paddingHorizontal: 16,
-  },
-  tabsRowDesktop: {
-    maxWidth: 1280,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  segmentedRail: {
+  rightActions: {
     flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  iconButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 8,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 2,
-  },
-  segmentItem: {
-    flex: 1,
-    alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 8,
-    borderRightWidth: 1,
-    borderRightColor: colors.border,
+    alignItems: 'center',
   },
-  segmentItemActive: {
-    backgroundColor: 'rgba(229, 9, 20, 0.12)',
+  tabsRow: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    gap: 20,
+  },
+  tabItem: {
+    paddingVertical: 8,
     borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  tabItemActive: {
     borderBottomColor: colors.accent,
   },
-  segmentText: {
-    fontSize: 10,
-    letterSpacing: Platform.OS === 'ios' ? 0.8 : 0,
+  tabText: {
+    fontFamily: typography.fontBold,
+    fontSize: 13,
+    color: colors.textMuted,
     includeFontPadding: false,
   },
-  segmentTextActive: {
-    fontFamily: typography.fontBold,
-    color: colors.accent,
-  },
-  segmentTextInactive: {
-    fontFamily: typography.fontBold,
-    color: colors.textMuted,
+  tabTextActive: {
+    color: colors.textPrimary,
   },
 });

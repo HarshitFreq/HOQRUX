@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Hoqrux",
+    "name": "LIMON",
     "slug": "hoqrux",
     "scheme": "hoqrux",
     "version": "1.0.0",
@@ -8,7 +8,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#050507",
-    "description": "Swiss Brutalist Personal Media Radar & Film Tracker",
+    "description": "Personal Media Radar & Film Tracker",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.larryplanetlabs.hoqrux",
@@ -25,7 +25,7 @@
         "POST_NOTIFICATIONS"
       ],
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
+        "backgroundColor": "#09090C",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
@@ -45,7 +45,7 @@
         "expo-notifications",
         {
           "icon": "./assets/android-icon-monochrome.png",
-          "color": "#E50914",
+          "color": "#9FE870",
           "defaultChannel": "release-radar"
         }
       ],
@@ -53,14 +53,6 @@
       [
         "expo-alternate-app-icons",
         [
-          {
-            "name": "Signal",
-            "ios": "./assets/icons/icon-signal.png",
-            "android": {
-              "foregroundImage": "./assets/icons/icon-signal-fg.png",
-              "backgroundColor": "#E50914"
-            }
-          },
           {
             "name": "Alabaster",
             "ios": "./assets/icons/icon-alabaster.png",

@@ -69,23 +69,14 @@ export const FranchiseCollectionCard: React.FC<FranchiseCollectionCardProps> = (
       {/* Header Info & Franchise Completion Bar */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <View style={styles.subBadgeRow}>
-            <View style={styles.accentDot} />
-            <Text
-              style={styles.subLabel}
-              allowFontScaling={true}
-              maxFontSizeMultiplier={1.2}
-            >
-              FRANCHISE TIMELINE
-            </Text>
-          </View>
+          <Text style={styles.subLabel}>Franchise Timeline</Text>
           <Text
             style={styles.collectionTitle}
             numberOfLines={1}
             allowFontScaling={true}
             maxFontSizeMultiplier={1.25}
           >
-            Part of {collection.name}
+            {collection.name}
           </Text>
         </View>
 
@@ -95,7 +86,7 @@ export const FranchiseCollectionCard: React.FC<FranchiseCollectionCardProps> = (
             allowFontScaling={true}
             maxFontSizeMultiplier={1.2}
           >
-            {watchedCount} of {totalParts} Watched
+            {watchedCount}/{totalParts} watched
           </Text>
         </View>
       </View>
@@ -180,7 +171,7 @@ export const FranchiseCollectionCard: React.FC<FranchiseCollectionCardProps> = (
                     <Ionicons
                       name="checkmark"
                       size={11}
-                      color={colors.swissWhite}
+                      color="#09090C"
                     />
                   </View>
                 )}
@@ -230,12 +221,14 @@ export const FranchiseCollectionCard: React.FC<FranchiseCollectionCardProps> = (
 
 const styles = StyleSheet.create({
   container: {
-    marginHorizontal: 16,
-    marginVertical: 14,
+    marginTop: 2,
+    marginBottom: 20,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
+    borderRadius: 10,
     paddingVertical: 14,
+    overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
@@ -248,45 +241,35 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingRight: 8,
   },
-  subBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 3,
-  },
-  accentDot: {
-    width: 5,
-    height: 5,
-    backgroundColor: colors.accent,
-    marginRight: 6,
-  },
   subLabel: {
-    fontFamily: typography.fontBold,
-    fontSize: 9,
-    letterSpacing: 1.2,
-    color: colors.textSecondary,
+    fontFamily: typography.fontMedium,
+    fontSize: 10.5,
+    color: colors.textMuted,
+    marginBottom: 2,
   },
   collectionTitle: {
     fontFamily: typography.fontBold,
     fontSize: 14,
-    letterSpacing: 0.2,
+    letterSpacing: -0.1,
     color: colors.textPrimary,
   },
   completionPill: {
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.borderHairline,
-    paddingHorizontal: 8,
+    borderRadius: 999,
+    paddingHorizontal: 9,
     paddingVertical: 4,
   },
   completionText: {
     fontFamily: typography.fontBold,
-    fontSize: 10,
-    letterSpacing: 0.4,
-    color: colors.accent,
+    fontSize: 10.5,
+    color: colors.textSecondary,
   },
   progressBarBackground: {
     height: 3,
     backgroundColor: colors.surfaceElevated,
+    borderRadius: 2,
     marginHorizontal: 14,
     marginBottom: 14,
     overflow: 'hidden',
@@ -297,17 +280,18 @@ const styles = StyleSheet.create({
   },
   timelineScroll: {
     paddingHorizontal: 14,
-    gap: 12,
+    gap: 10,
   },
   movieCard: {
-    width: 108,
+    width: 104,
   },
   movieCardActive: {
     opacity: 1,
   },
   posterContainer: {
-    width: 108,
+    width: 104,
     height: 156,
+    borderRadius: 6,
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.border,
@@ -336,6 +320,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(5, 5, 7, 0.88)',
     borderWidth: 1,
     borderColor: colors.borderHairline,
+    borderRadius: 6,
     paddingHorizontal: 5,
     paddingVertical: 2,
   },
@@ -349,6 +334,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentSubtle,
     borderWidth: 1,
     borderColor: colors.accentBorder,
+    borderRadius: 4,
     paddingHorizontal: 4,
     paddingVertical: 1,
   },
@@ -364,6 +350,7 @@ const styles = StyleSheet.create({
     right: 6,
     width: 18,
     height: 18,
+    borderRadius: 9,
     backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
@@ -381,7 +368,7 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontBold,
     fontSize: 8,
     letterSpacing: 0.8,
-    color: colors.swissWhite,
+    color: '#09090C',
   },
   metaContainer: {
     marginTop: 6,

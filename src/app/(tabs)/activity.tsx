@@ -4,9 +4,13 @@ import {
   Text,
   StyleSheet,
   ScrollView,
+  FlatList,
   TouchableOpacity,
+  Switch,
+  Modal,
   Platform,
   useWindowDimensions,
+  LayoutAnimation,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,11 +21,7 @@ import { feedback } from '../../utils/feedback';
 import {
   isNotificationsEnabled,
   setNotificationsEnabled,
-  isAutoSyncQueueEnabled,
-  setAutoSyncQueueEnabled,
-  syncQueueRadarAlerts,
 } from '../../services/notificationService';
-import { airingCalendarService } from '../../services/airingCalendarService';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
 import { confirmAction, showAlert } from '../../utils/alerts';
@@ -30,6 +30,9 @@ import { useAuth } from '../../context/AuthContext';
 import { AccountModal } from '../../components/AccountModal';
 import { LegalAboutModal } from '../../components/LegalAboutModal';
 import { AppIconPicker } from '../../components/AppIconPicker';
+import { AmbientBackground } from '../../components/AmbientBackground';
+import { optimizeTmdbImageUrl } from '../../utils/imageUrl';
+import { runAfterNextFrame } from '../../utils/defer';
 
 export default function ActivityScreen() {
   const { user, isAuthenticated, signOut, deleteAccount } = useAuth();
@@ -50,9 +53,9 @@ export default function ActivityScreen() {
     spoilerFreeMode,
     toggleSpoilerFreeMode,
   } = useTracking();
-  const [activeSegment, setActiveSegment] = useState<'history' | 'stats' | 'settings'>('history');
+  const [activeSegment, setActiveSegment] = useState<'history' | 'stats'>('history');
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [notificationsActive, setNotificationsActive] = useState(true);
-  const [autoSyncActive, setAutoSyncActive] = useState(true);
   const [hapticsActive, setHapticsActive] = useState(feedback.isHapticsEnabled());
 
   const lastFocusTimeRef = useRef(0);
@@ -61,35 +64,28 @@ export default function ActivityScreen() {
       const now = Date.now();
       if (now - lastFocusTimeRef.current > 15000) {
         lastFocusTimeRef.current = now;
-        refreshTracking();
-        isNotificationsEnabled().then(setNotificationsActive);
-        isAutoSyncQueueEnabled().then(setAutoSyncActive);
-        setHapticsActive(feedback.isHapticsEnabled());
+        return runAfterNextFrame(() => {
+          refreshTracking();
+          isNotificationsEnabled().then(setNotificationsActive);
+          setHapticsActive(feedback.isHapticsEnabled());
+        });
       }
     }, [refreshTracking])
   );
+
+  const switchSegment = useCallback((next: 'history' | 'stats') => {
+    feedback.toggle();
+    if (Platform.OS !== 'web') {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    }
+    setActiveSegment(next);
+  }, []);
 
   const handleToggleNotifications = async () => {
     const next = !notificationsActive;
     setNotificationsActive(next);
     await setNotificationsEnabled(next);
     feedback.toggle();
-  };
-
-  const handleToggleAutoSync = async () => {
-    const next = !autoSyncActive;
-    setAutoSyncActive(next);
-    await setAutoSyncQueueEnabled(next);
-    feedback.toggle();
-
-    if (next) {
-      const trackedTvIds = Object.keys(tracking || {}).filter((id) => !id.startsWith('movie-'));
-      airingCalendarService.getReleaseRadar(trackedTvIds).then((radar) => {
-        if (radar?.myRadar?.length) {
-          syncQueueRadarAlerts(radar.myRadar);
-        }
-      }).catch(() => {});
-    }
   };
 
   const handleToggleHaptics = async () => {
@@ -150,79 +146,34 @@ export default function ActivityScreen() {
     removeHistoryItem(id);
   };
 
-  const formatWatchedDate = (iso: string) => {
+  const formatDiaryDay = (iso: string) => {
     try {
       const d = new Date(iso);
-      return d.toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }).toUpperCase();
+      return {
+        day: d.toLocaleDateString('en-GB', { day: '2-digit' }),
+        month: d.toLocaleDateString('en-GB', { month: 'short' }).toUpperCase(),
+      };
     } catch {
-      return 'RECENT';
+      return { day: '--', month: 'LOG' };
     }
   };
 
-  // Dynamic 14-day viewing cadence computed from real history timestamps
-  const cadenceData = useMemo(() => {
-    const days: { dateStr: string; count: number }[] = [];
-    const now = new Date();
-    for (let i = 13; i >= 0; i--) {
-      const d = new Date(now);
-      d.setDate(d.getDate() - i);
-      const key = d.toISOString().split('T')[0];
-      days.push({ dateStr: key, count: 0 });
-    }
-
-    const dayMap = new Map<string, number>();
-    days.forEach((d) => dayMap.set(d.dateStr, 0));
-
-    history.forEach((h) => {
-      try {
-        const key = new Date(h.watchedAt).toISOString().split('T')[0];
-        if (dayMap.has(key)) {
-          dayMap.set(key, (dayMap.get(key) || 0) + 1);
-        }
-      } catch {
-        // Ignore
-      }
-    });
-
-    const maxCount = Math.max(...Array.from(dayMap.values()), 1);
-    return days.map((d, idx) => {
-      const count = dayMap.get(d.dateStr) || 0;
-      const isToday = idx === 13;
-      return {
-        dateStr: d.dateStr,
-        count,
-        heightRatio: count / maxCount,
-        hasActivity: count > 0,
-        isToday,
-      };
-    });
-  }, [history]);
-
-  // Proportional format distribution (Series vs Films vs Anime)
-  const formatDistribution = useMemo(() => {
-    let seriesCount = 0;
-    let moviesCount = 0;
-    let animeCount = 0;
-    Object.values(tracking || {}).forEach((tr) => {
-      const it = resolveMediaItem(tr.titleId);
-      if (it?.type === 'tv') seriesCount++;
-      else if (it?.type === 'movie') moviesCount++;
-      else if (it?.type === 'anime') animeCount++;
-      else seriesCount++;
-    });
-    const total = seriesCount + moviesCount + animeCount || 1;
-    return {
-      seriesPct: Math.round((seriesCount / total) * 100),
-      moviesPct: Math.round((moviesCount / total) * 100),
-      animePct: Math.round((animeCount / total) * 100),
-      seriesCount,
-      moviesCount,
-      animeCount,
-    };
+  // Top 4 Favorite / Highest-Rated titles for the Cinephile Favorites strip
+  const favoriteTitles = useMemo(() => {
+    return Object.values(tracking || {})
+      .filter((tr) => tr.favorite || (tr.rating ?? 0) > 0)
+      .sort((a, b) => {
+        if (a.favorite !== b.favorite) return a.favorite ? -1 : 1;
+        return (b.rating ?? 0) - (a.rating ?? 0);
+      })
+      .map((tr) => ({
+        record: tr,
+        media: resolveMediaItem(tr.titleId),
+      }))
+      .filter((x): x is { record: NonNullable<typeof x.record>; media: NonNullable<typeof x.media> } =>
+        Boolean(x.media?.posterPath)
+      )
+      .slice(0, 4);
   }, [tracking, resolveMediaItem]);
 
   const trackedCount = Object.keys(tracking || {}).length;
@@ -231,235 +182,160 @@ export default function ActivityScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+      <AmbientBackground />
       <View style={[styles.container, isDesktop && styles.containerDesktop]}>
-        {/* Minimal Clean Profile Header */}
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>PROFILE</Text>
-          <View style={styles.headerRightActions}>
+        {/* Editorial Profile Header */}
+        <View style={styles.profileTopHeader}>
+          <View style={styles.profileIdentityLeft}>
+            <Text style={styles.profileName} numberOfLines={1}>
+              {(isAuthenticated ? user.username || 'user' : 'guest').toLowerCase()}
+            </Text>
             {!isAuthenticated && (
               <TouchableOpacity
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   setIsAccountModalOpen(true);
                 }}
-                style={styles.headerAccountBtn}
                 activeOpacity={0.7}
               >
-                <View style={[styles.headerStatusDot, { backgroundColor: colors.textMuted }]} />
-                <Text style={styles.headerAccountBtnText}>SIGN IN</Text>
+                <Text style={styles.profileEmailAction} numberOfLines={1}>
+                  Sign in to sync your library ›
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+
+          <View style={styles.headerActionsRight}>
+            {isAuthenticated && (
+              <TouchableOpacity
+                onPress={handleSignOut}
+                style={styles.headerIconBtn}
+                activeOpacity={0.7}
+                accessibilityLabel="Sign out"
+              >
+                <Ionicons name="log-out-outline" size={18} color={colors.textSecondary} />
               </TouchableOpacity>
             )}
             <TouchableOpacity
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setIsLegalModalOpen(true);
+                Haptics.selectionAsync();
+                setIsSettingsOpen(true);
               }}
-              style={styles.headerInfoBtn}
+              style={styles.headerIconBtn}
               activeOpacity={0.7}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityLabel="Settings"
             >
-              <Ionicons name="information-circle-outline" size={19} color={colors.textSecondary} />
+              <Ionicons name="settings-outline" size={18} color={colors.textPrimary} />
             </TouchableOpacity>
           </View>
         </View>
 
-        {/* Profile Details Card - Pure Typography, No Logo */}
-        <View style={styles.profileCard}>
-          {isAuthenticated ? (
-            <View style={styles.profileDetails}>
-              <View style={styles.profileHeaderRow}>
-                <View style={styles.nameBlock}>
-                  <Text style={styles.profileName}>{user.username || 'USER'}</Text>
-                  <Text style={styles.profileEmail}>{user.email}</Text>
-                </View>
-                <TouchableOpacity
-                  onPress={handleSignOut}
-                  style={styles.cardSignOutBtn}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons name="log-out-outline" size={12} color={colors.accent} style={{ marginRight: 3 }} />
-                  <Text style={styles.cardSignOutText}>SIGN OUT</Text>
-                </TouchableOpacity>
-              </View>
-
-              {/* Interactive Metrics Strip */}
-              <View style={styles.metricsBar}>
-                <TouchableOpacity
-                  style={styles.metricItem}
-                  onPress={() => router.push('/(tabs)')}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.metricVal}>{trackedCount}</Text>
-                  <Text style={styles.metricLbl}>TRACKED</Text>
-                </TouchableOpacity>
-                <View style={styles.metricDivider} />
-                <TouchableOpacity
-                  style={styles.metricItem}
-                  onPress={() => router.push('/(tabs)/lists')}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.metricVal}>{listCount}</Text>
-                  <Text style={styles.metricLbl}>LISTS</Text>
-                </TouchableOpacity>
-                <View style={styles.metricDivider} />
-                <TouchableOpacity
-                  style={styles.metricItem}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    setActiveSegment('history');
-                  }}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.metricVal, activeSegment === 'history' && { color: colors.accent }]}>
-                    {logCount}
-                  </Text>
-                  <Text style={styles.metricLbl}>DIARY</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          ) : (
-            <View style={styles.guestDetails}>
-              <View style={styles.profileHeaderRow}>
-                <View style={styles.nameBlock}>
-                  <Text style={styles.profileName}>GUEST ACCOUNT</Text>
-                  <Text style={styles.profileEmail}>Tracking saved locally on this device</Text>
-                </View>
-                <View style={styles.statusBadge}>
-                  <View style={styles.statusDotGuest} />
-                  <Text style={styles.statusBadgeText}>LOCAL</Text>
-                </View>
-              </View>
-
-              {/* Interactive Metrics Strip */}
-              <View style={styles.metricsBar}>
-                <TouchableOpacity
-                  style={styles.metricItem}
-                  onPress={() => router.push('/(tabs)')}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.metricVal}>{trackedCount}</Text>
-                  <Text style={styles.metricLbl}>TRACKED</Text>
-                </TouchableOpacity>
-                <View style={styles.metricDivider} />
-                <TouchableOpacity
-                  style={styles.metricItem}
-                  onPress={() => router.push('/(tabs)/lists')}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.metricVal}>{listCount}</Text>
-                  <Text style={styles.metricLbl}>LISTS</Text>
-                </TouchableOpacity>
-                <View style={styles.metricDivider} />
-                <TouchableOpacity
-                  style={styles.metricItem}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    setActiveSegment('history');
-                  }}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.metricVal, activeSegment === 'history' && { color: colors.accent }]}>
-                    {logCount}
-                  </Text>
-                  <Text style={styles.metricLbl}>DIARY</Text>
-                </TouchableOpacity>
-              </View>
-
-              <TouchableOpacity
-                style={styles.guestSignInBtn}
-                activeOpacity={0.8}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                  setIsAccountModalOpen(true);
-                }}
-              >
-                <Ionicons name="cloud-upload-outline" size={14} color={colors.accent} style={{ marginRight: 6 }} />
-                <Text style={styles.guestSignInBtnText}>SIGN IN TO SYNC WITH CLOUD →</Text>
-              </TouchableOpacity>
-            </View>
-          )}
+        {/* Compact Open Metrics Strip */}
+        <View style={styles.metricsBar}>
+          <TouchableOpacity
+            style={styles.metricItem}
+            onPress={() => switchSegment('stats')}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.metricVal}>{stats.totalHoursWatched}h</Text>
+            <Text style={styles.metricLbl}>Watched</Text>
+          </TouchableOpacity>
+          <View style={styles.metricDivider} />
+          <TouchableOpacity
+            style={styles.metricItem}
+            onPress={() => router.push('/(tabs)')}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.metricVal}>{trackedCount}</Text>
+            <Text style={styles.metricLbl}>Tracked</Text>
+          </TouchableOpacity>
+          <View style={styles.metricDivider} />
+          <TouchableOpacity
+            style={styles.metricItem}
+            onPress={() => router.push('/(tabs)/lists')}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.metricVal}>{listCount}</Text>
+            <Text style={styles.metricLbl}>Lists</Text>
+          </TouchableOpacity>
+          <View style={styles.metricDivider} />
+          <TouchableOpacity
+            style={styles.metricItem}
+            onPress={() => switchSegment('history')}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.metricVal}>{logCount}</Text>
+            <Text style={styles.metricLbl}>Diary</Text>
+          </TouchableOpacity>
         </View>
 
-        {/* Tabular Segment Switcher */}
+        {/* Clean 2-Tab Switcher (Diary | Stats) */}
         <View style={styles.segmentContainer}>
           <TouchableOpacity
             style={[styles.segmentBtn, activeSegment === 'history' && styles.segmentBtnActive]}
-            onPress={() => {
-              feedback.toggle();
-              setActiveSegment('history');
-            }}
+            onPress={() => switchSegment('history')}
             activeOpacity={0.7}
           >
             <Text style={[styles.segmentText, activeSegment === 'history' && styles.segmentTextActive]}>
-              LOG ({history.length})
+              Diary
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.segmentBtn, activeSegment === 'stats' && styles.segmentBtnActive]}
-            onPress={() => {
-              feedback.toggle();
-              setActiveSegment('stats');
-            }}
+            onPress={() => switchSegment('stats')}
             activeOpacity={0.7}
           >
             <Text style={[styles.segmentText, activeSegment === 'stats' && styles.segmentTextActive]}>
-              STATS
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[
-              styles.segmentBtn,
-              { borderRightWidth: 0 },
-              activeSegment === 'settings' && styles.segmentBtnActive,
-            ]}
-            onPress={() => {
-              feedback.toggle();
-              setActiveSegment('settings');
-            }}
-            activeOpacity={0.7}
-          >
-            <Text style={[styles.segmentText, activeSegment === 'settings' && styles.segmentTextActive]}>
-              SETTINGS
+              Stats
             </Text>
           </TouchableOpacity>
         </View>
 
-        {/* Segment 1: Viewing Log */}
+        {/* Segment 1: Virtualized Watch Diary */}
         {activeSegment === 'history' && (
-          <ScrollView
-            style={styles.scrollList}
-            contentContainerStyle={styles.scrollContent}
-            showsVerticalScrollIndicator={false}
-          >
-            {history.length > 0 && (
-              <View style={styles.logSubHeader}>
-                <Text style={styles.logSubHeaderText}>Watch Diary</Text>
-                <TouchableOpacity onPress={handleClearHistory} activeOpacity={0.7}>
-                  <Text style={styles.clearLogsLink}>Clear</Text>
-                </TouchableOpacity>
-              </View>
-            )}
-
-            {history.length === 0 ? (
-              <View style={styles.emptyContainer}>
-                <Text style={styles.emptyTitle}>NO VIEWING HISTORY YET</Text>
-                <Text style={styles.emptySubtitle}>
-                  Logged episodes and completed films will automatically appear here.
-                </Text>
-                <TouchableOpacity
-                  style={styles.emptyExploreBtn}
-                  activeOpacity={0.8}
-                  onPress={() => router.push('/(tabs)/search')}
-                >
-                  <Text style={styles.emptyExploreBtnText}>EXPLORE TITLES →</Text>
-                </TouchableOpacity>
-              </View>
-            ) : (
-              history.map((entry) => {
+          history.length === 0 ? (
+            <View style={styles.emptyContainer}>
+              <Text style={[styles.emptyTitle, { marginBottom: 14 }]}>Your Watch Diary is empty</Text>
+              <TouchableOpacity
+                style={styles.emptyExploreBtn}
+                activeOpacity={0.8}
+                onPress={() => router.push('/(tabs)/search')}
+              >
+                <Text style={styles.emptyExploreBtnText}>Explore titles</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <FlatList
+              data={history}
+              keyExtractor={(entry) => entry.id}
+              style={styles.scrollList}
+              contentContainerStyle={styles.scrollContent}
+              showsVerticalScrollIndicator={false}
+              initialNumToRender={10}
+              maxToRenderPerBatch={10}
+              windowSize={5}
+              removeClippedSubviews={Platform.OS === 'android'}
+              renderItem={({ item: entry, index: idx }) => {
                 const itemRef = entry?.titleId ? resolveMediaItem(entry.titleId) : undefined;
-                const posterUri = itemRef?.posterPath || entry?.posterPath || '';
+                const rawPosterUri = itemRef?.posterPath || entry?.posterPath || '';
+                const posterUri = optimizeTmdbImageUrl(rawPosterUri, 'w185');
+                const dateObj = formatDiaryDay(entry.watchedAt);
+                const record = tracking[entry.titleId];
+                const userNote = record?.review?.trim();
+                const isLast = idx === history.length - 1;
+
                 return (
-                  <View key={entry.id} style={styles.historyCard}>
+                  <View
+                    style={[
+                      styles.diaryRow,
+                      !isLast && styles.diaryRowBorder,
+                    ]}
+                  >
+                    <View style={styles.diaryDateCol}>
+                      <Text style={styles.diaryDay}>{dateObj.day}</Text>
+                      <Text style={styles.diaryMonth}>{dateObj.month}</Text>
+                    </View>
+
                     <TouchableOpacity
                       activeOpacity={0.8}
                       onPress={() =>
@@ -473,47 +349,50 @@ export default function ActivityScreen() {
                         contentFit="cover"
                         transition={150}
                         cachePolicy="memory-disk"
+                        recyclingKey={posterUri}
                       />
                     </TouchableOpacity>
 
                     <View style={styles.historyInfo}>
-                      <View style={styles.historyTopRow}>
-                        <View style={styles.historyTagGroup}>
-                          <Text style={styles.formatTag}>
-                            {entry.mediaType === 'tv' ? 'SERIES' : 'FILM'}
-                          </Text>
-                          {tracking[entry.titleId]?.rating ? (
-                            <View style={styles.userRatingPill}>
-                              <Text style={styles.userRatingPillText}>
-                                ★ {tracking[entry.titleId].rating?.toFixed(1)}
-                              </Text>
-                            </View>
-                          ) : null}
-                        </View>
-                        <Text style={styles.historyDate}>
-                          {formatWatchedDate(entry.watchedAt)}
-                        </Text>
-                      </View>
-
                       <TouchableOpacity
                         onPress={() =>
                           router.push({ pathname: '/title/[id]', params: { id: entry.titleId } })
                         }
+                        activeOpacity={0.75}
                       >
                         <Text style={styles.historyTitle} numberOfLines={1}>
                           {entry.titleName}
                         </Text>
                         {entry.mediaType === 'tv' && entry.seasonNumber ? (
                           <Text style={styles.historyEpisode} numberOfLines={1}>
-                            S{entry.seasonNumber} • E{entry.episodeNumber} {entry.episodeTitle ? `/ ${entry.episodeTitle}` : ''}
+                            S{entry.seasonNumber} · E{entry.episodeNumber}{' '}
+                            {entry.episodeTitle ? `— ${entry.episodeTitle}` : ''}
                           </Text>
                         ) : (
-                          <Text style={styles.historyEpisode}>Feature Film Completed</Text>
+                          <Text style={styles.historyEpisode}>Film watched</Text>
                         )}
                       </TouchableOpacity>
 
+                      {userNote ? (
+                        <Text style={styles.diaryNoteQuote} numberOfLines={2}>
+                          &ldquo;{userNote}&rdquo;
+                        </Text>
+                      ) : null}
+
                       <View style={styles.historyBottomRow}>
-                        <View />
+                        <View style={styles.historyTagGroup}>
+                          {record?.rating ? (
+                            <View style={styles.userRatingPill}>
+                              <Text style={styles.userRatingPillText}>
+                                ★ {record.rating.toFixed(1)}
+                              </Text>
+                            </View>
+                          ) : (
+                            <Text style={styles.formatTag}>
+                              {entry.mediaType === 'tv' ? 'SERIES' : 'FILM'}
+                            </Text>
+                          )}
+                        </View>
                         <TouchableOpacity
                           onPress={() => handleRemoveItem(entry.id)}
                           style={styles.deleteIconBtn}
@@ -525,9 +404,9 @@ export default function ActivityScreen() {
                     </View>
                   </View>
                 );
-              })
-            )}
-          </ScrollView>
+              }}
+            />
+          )
         )}
 
         {/* Segment 2: Minimal Viewing Ledger & Habits */}
@@ -537,111 +416,90 @@ export default function ActivityScreen() {
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
-            {/* 1. Monolithic Hero Time & Volume Ledger */}
-            <View style={styles.minimalLedgerCard}>
-              {/* Primary Lifetime Time */}
+            {/* 0. Favorite Films Strip (Top 4 Rated, Zero Box) */}
+            <View style={styles.statsSection}>
+              <View style={styles.minimalSectionHeader}>
+                <Text style={styles.minimalSectionTitle}>Favorites</Text>
+              </View>
+              <View style={styles.favoritesGrid}>
+                {[0, 1, 2, 3].map((slot) => {
+                  const fav = favoriteTitles[slot];
+                  if (fav) {
+                    return (
+                      <TouchableOpacity
+                        key={fav.media.id}
+                        style={styles.favoriteSlot}
+                        activeOpacity={0.8}
+                        onPress={() =>
+                          router.push({ pathname: '/title/[id]', params: { id: fav.media.id } })
+                        }
+                      >
+                        <Image
+                          source={{ uri: fav.media.posterPath }}
+                          style={styles.favoritePoster}
+                          contentFit="cover"
+                          transition={150}
+                          cachePolicy="memory-disk"
+                        />
+                        <View style={styles.favRatingBadge}>
+                          <Text style={styles.favRatingText}>★ {fav.record.rating?.toFixed(1)}</Text>
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  }
+                  return (
+                    <TouchableOpacity
+                      key={`empty-${slot}`}
+                      style={[styles.favoriteSlot, styles.favoriteSlotEmpty]}
+                      activeOpacity={0.7}
+                      onPress={() => router.push('/(tabs)/search')}
+                    >
+                      <Ionicons name="add" size={18} color={colors.textMuted} />
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* 1. Open Hero Time & Volume Ledger (Zero Box) */}
+            <View style={styles.statsSection}>
               <View style={styles.heroTimeContainer}>
-                <Text style={styles.heroTimeOverline}>LIFETIME WATCH TIME</Text>
                 <View style={styles.heroTimeRow}>
                   <Text style={styles.heroTimeValue}>{stats.totalHoursWatched}</Text>
-                  <Text style={styles.heroTimeUnit}>HOURS</Text>
+                  <Text style={styles.heroTimeUnit}>hours watched</Text>
                 </View>
               </View>
 
-              <View style={styles.ledgerHairline} />
-
-              {/* 3-Column Volume Breakdown (Zero Boxes, Pure Typographic Grid) */}
               <View style={styles.volumeGridRow}>
                 <View style={styles.volumeCol}>
                   <Text style={styles.volumeNumber}>{stats.totalEpisodesWatched}</Text>
-                  <Text style={styles.volumeLabel}>EPISODES</Text>
+                  <Text style={styles.volumeLabel}>Episodes</Text>
                 </View>
                 <View style={styles.volumeDivider} />
                 <View style={styles.volumeCol}>
                   <Text style={styles.volumeNumber}>{stats.totalMoviesWatched}</Text>
-                  <Text style={styles.volumeLabel}>FILMS</Text>
+                  <Text style={styles.volumeLabel}>Films</Text>
                 </View>
                 <View style={styles.volumeDivider} />
                 <View style={styles.volumeCol}>
                   <Text style={styles.volumeNumber}>{trackedCount}</Text>
-                  <Text style={styles.volumeLabel}>IN ARCHIVE</Text>
+                  <Text style={styles.volumeLabel}>Archive</Text>
                 </View>
               </View>
             </View>
 
-            {/* 2. Format Distribution (Clean Segmented Ratio Bar) */}
-            <View style={styles.minimalSectionCard}>
-              <View style={styles.minimalSectionHeader}>
-                <Text style={styles.minimalSectionTitle}>MEDIA SPLIT</Text>
-                <Text style={styles.minimalSectionMeta}>
-                  {formatDistribution.seriesPct}% SERIES · {formatDistribution.moviesPct}% FILMS
-                  {formatDistribution.animePct > 0 ? ` · ${formatDistribution.animePct}% ANIME` : ''}
-                </Text>
-              </View>
-
-              <View style={styles.ratioBarTrack}>
-                <View
-                  style={[
-                    styles.ratioBarFill,
-                    {
-                      width: `${formatDistribution.seriesPct}%`,
-                      backgroundColor: colors.textPrimary,
-                    },
-                  ]}
-                />
-                <View
-                  style={[
-                    styles.ratioBarFill,
-                    {
-                      width: `${formatDistribution.moviesPct}%`,
-                      backgroundColor: colors.accent,
-                    },
-                  ]}
-                />
-                {formatDistribution.animePct > 0 && (
-                  <View
-                    style={[
-                      styles.ratioBarFill,
-                      {
-                        width: `${formatDistribution.animePct}%`,
-                        backgroundColor: colors.starYellow,
-                      },
-                    ]}
-                  />
-                )}
-              </View>
-
-              <View style={styles.ratioLegendRow}>
-                <View style={styles.legendItem}>
-                  <View style={[styles.legendDot, { backgroundColor: colors.textPrimary }]} />
-                  <Text style={styles.legendText}>SERIES ({formatDistribution.seriesCount})</Text>
-                </View>
-                <View style={styles.legendItem}>
-                  <View style={[styles.legendDot, { backgroundColor: colors.accent }]} />
-                  <Text style={styles.legendText}>FILMS ({formatDistribution.moviesCount})</Text>
-                </View>
-                {formatDistribution.animePct > 0 && (
-                  <View style={styles.legendItem}>
-                    <View style={[styles.legendDot, { backgroundColor: colors.starYellow }]} />
-                    <Text style={styles.legendText}>ANIME ({formatDistribution.animeCount})</Text>
-                  </View>
-                )}
-              </View>
-            </View>
-
-            {/* 3. Top Genres (Minimal Typographic Lines) */}
+            {/* 2. Top Genres (Zero Box) */}
             {stats.topGenres.length > 0 && (
-              <View style={styles.minimalSectionCard}>
+              <View style={styles.statsSection}>
                 <View style={styles.minimalSectionHeader}>
-                  <Text style={styles.minimalSectionTitle}>TOP GENRES</Text>
-                  <Text style={styles.minimalSectionMeta}>PRIMARY TASTE</Text>
+                  <Text style={styles.minimalSectionTitle}>Top Genres</Text>
                 </View>
 
                 <View style={styles.genreListWrap}>
                   {stats.topGenres.map((g, idx) => (
                     <View key={g.genre} style={styles.genreItemRow}>
                       <View style={styles.genreHeaderRow}>
-                        <Text style={styles.genreNameText}>{g.genre.toUpperCase()}</Text>
+                        <Text style={styles.genreNameText}>{g.genre}</Text>
                         <Text style={styles.genrePctText}>{g.percentage}%</Text>
                       </View>
                       <View style={styles.genreBarTrack}>
@@ -666,118 +524,79 @@ export default function ActivityScreen() {
               </View>
             )}
 
-            {/* 4. Viewing Cadence (14-Day Micro Activity) */}
-            <View style={styles.minimalSectionCard}>
-              <View style={styles.minimalSectionHeader}>
-                <Text style={styles.minimalSectionTitle}>14-DAY CADENCE</Text>
-                <Text style={styles.minimalStreakBadge}>{stats.streakDays}D STREAK</Text>
-              </View>
-
-              <View style={styles.cadenceChart}>
-                {cadenceData.map((day) => (
-                  <View
-                    key={day.dateStr}
-                    style={[
-                      styles.cadenceBar,
-                      {
-                        height: Math.max(day.heightRatio * 28, 4),
-                        backgroundColor: day.isToday
-                          ? colors.accent
-                          : day.hasActivity
-                          ? colors.textPrimary
-                          : '#191922',
-                      },
-                    ]}
-                  />
-                ))}
-              </View>
-
-              <View style={styles.cadenceLegendRow}>
-                <Text style={styles.cadenceLegendText}>14D AGO</Text>
-                <Text style={styles.cadenceLegendText}>
-                  {history.length} {history.length === 1 ? 'SESSION' : 'SESSIONS'} LOGGED
-                </Text>
-                <Text style={styles.cadenceLegendText}>TODAY</Text>
-              </View>
-            </View>
           </ScrollView>
         )}
 
-        {/* Segment 3: Settings & Preferences */}
-        {activeSegment === 'settings' && (
-          <ScrollView
-            style={styles.scrollList}
-            contentContainerStyle={styles.settingsScrollContent}
-            showsVerticalScrollIndicator={false}
-          >
-            {/* APPEARANCE */}
-            <Text style={styles.settingsSectionLabel}>APPEARANCE</Text>
+        {/* Settings Modal Sheet (opened via top-right gear icon) */}
+        <Modal
+          visible={isSettingsOpen}
+          animationType="slide"
+          transparent={false}
+          onRequestClose={() => setIsSettingsOpen(false)}
+        >
+          <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+            <AmbientBackground />
+            <View style={[styles.container, isDesktop && styles.containerDesktop]}>
+              <View style={styles.settingsModalHeader}>
+                <TouchableOpacity
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setIsSettingsOpen(false);
+                  }}
+                  style={styles.settingsBackBtn}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
+                </TouchableOpacity>
+                <Text style={styles.settingsModalTitle}>Settings</Text>
+              </View>
+
+              <ScrollView
+                style={styles.scrollList}
+                contentContainerStyle={styles.settingsScrollContent}
+                showsVerticalScrollIndicator={false}
+              >
+            {/* Appearance */}
+            <Text style={styles.settingsSectionLabel}>Appearance</Text>
             <AppIconPicker />
 
-            {/* PREFERENCES */}
-            <Text style={styles.settingsSectionLabel}>PREFERENCES</Text>
+            {/* Preferences */}
+            <Text style={styles.settingsSectionLabel}>Preferences</Text>
             <View style={styles.settingsGroupCard}>
               <View style={styles.settingRow}>
                 <View style={styles.settingRowLeft}>
-                  <Ionicons name="notifications-outline" size={16} color={colors.accent} />
+                  <Ionicons name="notifications-outline" size={16} color={colors.textSecondary} />
                   <View style={styles.settingRowText}>
                     <Text style={styles.settingRowTitle}>Release Radar</Text>
-                    <Text style={styles.settingRowSub}>Air-date alerts for your queue</Text>
+                    <Text style={styles.settingRowSub}>Episode air-date alerts</Text>
                   </View>
                 </View>
-                <TouchableOpacity
-                  style={[styles.toggleBtn, notificationsActive && styles.toggleBtnActive]}
-                  onPress={handleToggleNotifications}
-                  activeOpacity={0.7}
-                >
-                  <View style={[styles.toggleDot, notificationsActive && styles.toggleDotActive]} />
-                  <Text style={[styles.toggleText, notificationsActive && styles.toggleTextActive]}>
-                    {notificationsActive ? 'ON' : 'OFF'}
-                  </Text>
-                </TouchableOpacity>
+                <Switch
+                  value={notificationsActive}
+                  onValueChange={handleToggleNotifications}
+                  trackColor={{ false: colors.surfaceElevated, true: colors.accentBorder }}
+                  thumbColor={notificationsActive ? colors.textPrimary : colors.textMuted}
+                />
               </View>
 
               <View style={[styles.settingRow, styles.settingRowBorder]}>
                 <View style={styles.settingRowLeft}>
-                  <Ionicons name="sync-outline" size={16} color={colors.textSecondary} />
-                  <View style={styles.settingRowText}>
-                    <Text style={styles.settingRowTitle}>Auto-Sync Queue</Text>
-                    <Text style={styles.settingRowSub}>Daily 9:00 AM broadcast alerts</Text>
-                  </View>
-                </View>
-                <TouchableOpacity
-                  style={[styles.toggleBtn, autoSyncActive && styles.toggleBtnActive]}
-                  onPress={handleToggleAutoSync}
-                  activeOpacity={0.7}
-                >
-                  <View style={[styles.toggleDot, autoSyncActive && styles.toggleDotActive]} />
-                  <Text style={[styles.toggleText, autoSyncActive && styles.toggleTextActive]}>
-                    {autoSyncActive ? 'ON' : 'OFF'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-
-              <View style={[styles.settingRow, styles.settingRowBorder]}>
-                <View style={styles.settingRowLeft}>
-                  <Ionicons name="eye-off-outline" size={16} color={colors.accent} />
+                  <Ionicons name="eye-off-outline" size={16} color={colors.textSecondary} />
                   <View style={styles.settingRowText}>
                     <Text style={styles.settingRowTitle}>Spoiler-Free Mode</Text>
-                    <Text style={styles.settingRowSub}>Hide unwatched episode info</Text>
+                    <Text style={styles.settingRowSub}>Hide unwatched episode details</Text>
                   </View>
                 </View>
-                <TouchableOpacity
-                  style={[styles.toggleBtn, spoilerFreeMode && styles.toggleBtnActive]}
-                  onPress={() => {
+                <Switch
+                  value={spoilerFreeMode}
+                  onValueChange={() => {
                     Haptics.selectionAsync();
                     toggleSpoilerFreeMode();
                   }}
-                  activeOpacity={0.7}
-                >
-                  <View style={[styles.toggleDot, spoilerFreeMode && styles.toggleDotActive]} />
-                  <Text style={[styles.toggleText, spoilerFreeMode && styles.toggleTextActive]}>
-                    {spoilerFreeMode ? 'ON' : 'OFF'}
-                  </Text>
-                </TouchableOpacity>
+                  trackColor={{ false: colors.surfaceElevated, true: colors.accentBorder }}
+                  thumbColor={spoilerFreeMode ? colors.textPrimary : colors.textMuted}
+                />
               </View>
 
               <View style={[styles.settingRow, styles.settingRowBorder]}>
@@ -785,72 +604,52 @@ export default function ActivityScreen() {
                   <Ionicons name="hardware-chip-outline" size={16} color={colors.textSecondary} />
                   <View style={styles.settingRowText}>
                     <Text style={styles.settingRowTitle}>Haptic Feedback</Text>
-                    <Text style={styles.settingRowSub}>Tactile taps & sliders</Text>
+                    <Text style={styles.settingRowSub}>Tactile taps and sliders</Text>
                   </View>
                 </View>
-                <TouchableOpacity
-                  style={[styles.toggleBtn, hapticsActive && styles.toggleBtnActive]}
-                  onPress={handleToggleHaptics}
-                  activeOpacity={0.7}
-                >
-                  <View style={[styles.toggleDot, hapticsActive && styles.toggleDotActive]} />
-                  <Text style={[styles.toggleText, hapticsActive && styles.toggleTextActive]}>
-                    {hapticsActive ? 'ON' : 'OFF'}
-                  </Text>
-                </TouchableOpacity>
+                <Switch
+                  value={hapticsActive}
+                  onValueChange={handleToggleHaptics}
+                  trackColor={{ false: colors.surfaceElevated, true: colors.accentBorder }}
+                  thumbColor={hapticsActive ? colors.textPrimary : colors.textMuted}
+                />
               </View>
             </View>
 
-            {/* SYSTEM */}
-            <Text style={styles.settingsSectionLabel}>SYSTEM</Text>
+            {/* About & Data */}
+            <Text style={styles.settingsSectionLabel}>About & Data</Text>
             <View style={styles.settingsGroupCard}>
-              {Platform.OS === 'web' && (
-                <View style={styles.settingRow}>
-                  <View style={styles.settingRowLeft}>
-                    <Ionicons name="download-outline" size={16} color={colors.accent} />
-                    <View style={styles.settingRowText}>
-                      <Text style={styles.settingRowTitle}>Install App (PWA)</Text>
-                      <Text style={styles.settingRowSub}>Add to home screen or dock</Text>
-                    </View>
-                  </View>
-                  <TouchableOpacity
-                    style={[styles.toggleBtn, styles.toggleBtnActive]}
-                    onPress={() => {
-                      feedback.tap();
-                      router.push('/welcome');
-                    }}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={[styles.toggleText, styles.toggleTextActive]}>GUIDE →</Text>
-                  </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.settingRow}
+                onPress={() => {
+                  feedback.tap();
+                  setIsLegalModalOpen(true);
+                }}
+                activeOpacity={0.7}
+              >
+                <View style={styles.settingRowLeft}>
+                  <Ionicons name="document-text-outline" size={16} color={colors.textSecondary} />
+                  <Text style={styles.settingRowTitle}>Legal & Privacy</Text>
                 </View>
-              )}
+                <Ionicons name="chevron-forward" size={15} color={colors.textMuted} />
+              </TouchableOpacity>
 
-              <View style={[styles.systemBtnRow, Platform.OS === 'web' && styles.settingRowBorder]}>
-                <TouchableOpacity
-                  style={[styles.settingsActionBtn, { flex: 1 }]}
-                  onPress={() => {
-                    feedback.tap();
-                    setIsLegalModalOpen(true);
-                  }}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons name="document-text-outline" size={13} color={colors.textPrimary} style={{ marginRight: 5 }} />
-                  <Text style={styles.settingsActionBtnText}>LEGAL & PRIVACY</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.settingsActionBtn, { flex: 1, borderColor: colors.borderLight }]}
-                  onPress={handleClearHistory}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons name="trash-outline" size={13} color={colors.accent} style={{ marginRight: 5 }} />
-                  <Text style={[styles.settingsActionBtnText, { color: colors.accent }]}>CLEAR HISTORY</Text>
-                </TouchableOpacity>
-              </View>
+              <TouchableOpacity
+                style={[styles.settingRow, styles.settingRowBorder]}
+                onPress={handleClearHistory}
+                activeOpacity={0.7}
+              >
+                <View style={styles.settingRowLeft}>
+                  <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
+                  <Text style={styles.settingRowTitle}>Clear Watch History</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={15} color={colors.textMuted} />
+              </TouchableOpacity>
             </View>
-          </ScrollView>
-        )}
+              </ScrollView>
+            </View>
+          </SafeAreaView>
+        </Modal>
       </View>
 
       <AccountModal
@@ -883,221 +682,119 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  header: {
+  profileTopHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 14,
-    paddingTop: Platform.OS === 'web' ? ('max(env(safe-area-inset-top, 0px), 14px)' as any) : 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    marginBottom: 12,
+    paddingTop: Platform.OS === 'web' ? ('max(env(safe-area-inset-top, 0px), 16px)' as any) : 14,
+    paddingBottom: 14,
   },
-  headerTitle: {
-    fontFamily: typography.fontBlack,
-    fontSize: 20,
-    color: colors.textPrimary,
-    letterSpacing: Platform.OS === 'ios' ? 2 : 0,
+  profileIdentityLeft: {
+    flex: 1,
+    paddingRight: 12,
+  },
+  profileName: {
+    fontFamily: typography.fontLogo,
+    fontSize: 30,
+    color: colors.brandAccent,
+    letterSpacing: 0.4,
     includeFontPadding: false,
   },
-  headerRightActions: {
+  profileEmailAction: {
+    fontFamily: typography.fontMedium,
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 3,
+  },
+  headerActionsRight: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  headerInfoBtn: {
-    padding: 6,
+  headerIconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
   },
-  headerAccountBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 5,
-    paddingHorizontal: 9,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  headerStatusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginRight: 6,
-  },
-  headerAccountBtnText: {
-    fontFamily: typography.fontBold,
-    color: colors.textPrimary,
-    fontSize: 9.5,
-    letterSpacing: Platform.OS === 'ios' ? 0.8 : 0,
-    includeFontPadding: false,
-  },
-  cardSignOutBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceElevated,
-  },
-  cardSignOutText: {
-    fontFamily: typography.fontBold,
-    color: colors.textMuted,
-    fontSize: 9,
-    letterSpacing: 0.5,
-    includeFontPadding: false,
-  },
-
-  // Profile Details Card - Pure Brutalist Typography
-  profileCard: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 2,
-    padding: 14,
-    marginBottom: 14,
-  },
-  profileDetails: {
-    gap: 12,
-  },
-  guestDetails: {
-    gap: 12,
-  },
-  profileHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  nameBlock: {
-    flex: 1,
-  },
-  profileName: {
-    fontFamily: typography.fontBlack,
-    fontSize: 16,
-    color: colors.textPrimary,
-    letterSpacing: Platform.OS === 'ios' ? 1 : 0,
-    includeFontPadding: false,
-  },
-  profileEmail: {
-    fontFamily: typography.fontBody,
-    fontSize: 11,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-  statusBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 3,
-    paddingHorizontal: 6,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: 2,
-  },
-  statusDotActive: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    backgroundColor: '#10B981',
-    marginRight: 5,
-  },
-  statusDotGuest: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    backgroundColor: colors.textMuted,
-    marginRight: 5,
-  },
-  statusBadgeText: {
-    fontFamily: typography.fontBold,
-    fontSize: 8.5,
-    color: colors.textSecondary,
-    letterSpacing: Platform.OS === 'ios' ? 1 : 0,
-    includeFontPadding: false,
-  },
-
-  // Metrics Bar
   metricsBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.void,
     paddingVertical: 10,
-    paddingHorizontal: 8,
+    marginBottom: 10,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.borderHairline,
   },
   metricItem: {
     flex: 1,
     alignItems: 'center',
   },
   metricVal: {
-    fontFamily: typography.fontBlack,
-    fontSize: 16,
+    fontFamily: typography.fontBrand,
+    fontSize: 18,
     color: colors.textPrimary,
     includeFontPadding: false,
   },
   metricLbl: {
-    fontFamily: typography.fontBold,
-    fontSize: 8.5,
+    fontFamily: typography.fontMedium,
+    fontSize: 10,
     color: colors.textMuted,
-    letterSpacing: Platform.OS === 'ios' ? 1 : 0,
     includeFontPadding: false,
     marginTop: 2,
   },
   metricDivider: {
     width: 1,
     height: 20,
-    backgroundColor: colors.border,
+    backgroundColor: colors.borderHairline,
   },
-
-  guestSignInBtn: {
-    borderWidth: 1,
-    borderColor: colors.accent,
-    backgroundColor: colors.surfaceElevated,
-    paddingVertical: 10,
+  settingsModalHeader: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 2,
+    gap: 8,
+    paddingTop: Platform.OS === 'web' ? ('max(env(safe-area-inset-top, 0px), 14px)' as any) : 10,
+    paddingBottom: 14,
   },
-  guestSignInBtnText: {
+  settingsBackBtn: {
+    padding: 4,
+    marginLeft: -4,
+  },
+  settingsModalTitle: {
     fontFamily: typography.fontBold,
-    fontSize: 10,
-    color: colors.accent,
-    letterSpacing: Platform.OS === 'ios' ? 1 : 0,
-    includeFontPadding: false,
+    fontSize: 18,
+    color: colors.textPrimary,
+    letterSpacing: -0.2,
   },
-
-  // Segment Container
   segmentContainer: {
     flexDirection: 'row',
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    marginBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderHairline,
+    marginBottom: 14,
   },
   segmentBtn: {
     flex: 1,
     paddingVertical: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRightWidth: 1,
-    borderRightColor: colors.border,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
   },
   segmentBtnActive: {
-    backgroundColor: 'rgba(229, 9, 20, 0.12)',
-    borderBottomWidth: 2,
-    borderBottomColor: colors.accent,
+    borderBottomColor: colors.textPrimary,
   },
   segmentText: {
-    fontFamily: typography.fontBold,
-    fontSize: 10,
+    fontFamily: typography.fontMedium,
+    fontSize: 13,
     color: colors.textMuted,
-    letterSpacing: Platform.OS === 'ios' ? 0.8 : 0,
     includeFontPadding: false,
   },
   segmentTextActive: {
-    color: colors.accent,
+    fontFamily: typography.fontBold,
+    color: colors.textPrimary,
   },
 
   logSubHeader: {
@@ -1155,7 +852,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     paddingVertical: 8,
     paddingHorizontal: 14,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   emptyExploreBtnText: {
     fontFamily: typography.fontBold,
@@ -1169,20 +866,96 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 2,
+    borderRadius: 8,
     padding: 12,
     marginBottom: 10,
+  },
+  diaryRow: {
+    flexDirection: 'row',
+    paddingVertical: 12,
+    alignItems: 'flex-start',
+  },
+  diaryRowBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderHairline,
+  },
+  diaryDateCol: {
+    width: 38,
+    alignItems: 'center',
+    paddingTop: 4,
+    marginRight: 10,
+  },
+  diaryDay: {
+    fontFamily: typography.fontBrand,
+    fontSize: 18,
+    color: colors.textPrimary,
+    includeFontPadding: false,
+  },
+  diaryMonth: {
+    fontFamily: typography.fontBold,
+    fontSize: 9,
+    color: colors.textMuted,
+    letterSpacing: 0.8,
+    marginTop: 1,
+    includeFontPadding: false,
+  },
+  diaryNoteQuote: {
+    fontFamily: typography.fontBody,
+    fontSize: 11.5,
+    color: colors.textSecondary,
+    fontStyle: 'italic',
+    marginTop: 4,
+    lineHeight: 16,
+  },
+  favoritesGrid: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  favoriteSlot: {
+    flex: 1,
+    aspectRatio: 2 / 3,
+    borderRadius: 6,
+    overflow: 'hidden',
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.borderHairline,
+    position: 'relative',
+  },
+  favoriteSlotEmpty: {
+    borderStyle: 'dashed',
+    borderColor: colors.borderLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  favoritePoster: {
+    width: '100%',
+    height: '100%',
+  },
+  favRatingBadge: {
+    position: 'absolute',
+    bottom: 4,
+    right: 4,
+    backgroundColor: 'rgba(5, 5, 7, 0.88)',
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  favRatingText: {
+    fontFamily: typography.fontBold,
+    fontSize: 9,
+    color: colors.starYellow,
+    includeFontPadding: false,
   },
   posterWrapper: {
     marginRight: 12,
   },
   historyPoster: {
-    width: 52,
-    height: 78,
-    borderRadius: 2,
+    width: 46,
+    height: 69,
+    borderRadius: 6,
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderHairline,
   },
   historyInfo: {
     flex: 1,
@@ -1204,7 +977,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(234, 179, 8, 0.12)',
     borderWidth: 1,
     borderColor: 'rgba(234, 179, 8, 0.3)',
-    borderRadius: 2,
+    borderRadius: 8,
   },
   userRatingPillText: {
     fontFamily: typography.fontBold,
@@ -1250,25 +1023,13 @@ const styles = StyleSheet.create({
   deleteIconBtn: {
     padding: 4,
   },
-  minimalLedgerCard: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 2,
-    marginBottom: 12,
+  statsSection: {
+    marginBottom: 24,
   },
   heroTimeContainer: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 14,
-  },
-  heroTimeOverline: {
-    fontFamily: typography.fontBold,
-    fontSize: 9.5,
-    letterSpacing: Platform.OS === 'ios' ? 1.5 : 0.8,
-    color: colors.textSecondary,
-    includeFontPadding: false,
-    marginBottom: 6,
+    paddingVertical: 8,
+    alignItems: 'center',
+    marginBottom: 14,
   },
   heroTimeRow: {
     flexDirection: 'row',
@@ -1276,27 +1037,24 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   heroTimeValue: {
-    fontFamily: typography.fontBlack,
+    fontFamily: typography.fontBrand,
     fontSize: 44,
     color: colors.textPrimary,
-    letterSpacing: Platform.OS === 'ios' ? 1 : 0,
     includeFontPadding: false,
   },
   heroTimeUnit: {
-    fontFamily: typography.fontBold,
+    fontFamily: typography.fontMedium,
     fontSize: 13,
-    color: colors.accent,
-    letterSpacing: 1.2,
+    color: colors.textSecondary,
     includeFontPadding: false,
-  },
-  ledgerHairline: {
-    height: 1,
-    backgroundColor: colors.border,
   },
   volumeGridRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 14,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.borderHairline,
   },
   volumeCol: {
     flex: 1,
@@ -1304,58 +1062,37 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   volumeNumber: {
-    fontFamily: typography.fontBlack,
-    fontSize: 18,
+    fontFamily: typography.fontBrand,
+    fontSize: 20,
     color: colors.textPrimary,
-    letterSpacing: Platform.OS === 'ios' ? 0.5 : 0,
     includeFontPadding: false,
-    marginBottom: 3,
+    marginBottom: 2,
   },
   volumeLabel: {
-    fontFamily: typography.fontBold,
-    fontSize: 9,
+    fontFamily: typography.fontMedium,
+    fontSize: 10.5,
     color: colors.textMuted,
-    letterSpacing: Platform.OS === 'ios' ? 1 : 0.5,
     includeFontPadding: false,
   },
   volumeDivider: {
     width: 1,
-    height: 24,
-    backgroundColor: colors.border,
-  },
-  minimalSectionCard: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 2,
-    padding: 16,
-    marginBottom: 12,
+    height: 22,
+    backgroundColor: colors.borderHairline,
   },
   minimalSectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    paddingBottom: 7,
     marginBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderHairline,
   },
   minimalSectionTitle: {
     fontFamily: typography.fontBold,
-    fontSize: 10,
+    fontSize: 14.5,
     color: colors.textPrimary,
-    letterSpacing: Platform.OS === 'ios' ? 1.5 : 0.8,
-    includeFontPadding: false,
-  },
-  minimalSectionMeta: {
-    fontFamily: typography.fontBold,
-    fontSize: 9.5,
-    color: colors.textSecondary,
-    letterSpacing: 0.8,
-    includeFontPadding: false,
-  },
-  minimalStreakBadge: {
-    fontFamily: typography.fontBlack,
-    fontSize: 9.5,
-    color: colors.accent,
-    letterSpacing: 1,
+    letterSpacing: -0.1,
     includeFontPadding: false,
   },
   ratioBarTrack: {
@@ -1425,47 +1162,23 @@ const styles = StyleSheet.create({
   genreBarFill: {
     height: '100%',
   },
-  cadenceChart: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    height: 34,
-    gap: 5,
-  },
-  cadenceBar: {
-    flex: 1,
-    borderRadius: 1,
-  },
-  cadenceLegendRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  cadenceLegendText: {
-    fontFamily: typography.fontBold,
-    fontSize: 8.5,
-    color: colors.textMuted,
-    letterSpacing: 0.8,
-    includeFontPadding: false,
-  },
   settingsScrollContent: {
     paddingBottom: Platform.OS === 'web' ? 84 : 28,
-    gap: 10,
+    gap: 12,
   },
   settingsSectionLabel: {
     fontFamily: typography.fontBold,
-    fontSize: 10,
-    color: colors.textMuted,
-    letterSpacing: 1.4,
+    fontSize: 12,
+    color: colors.textSecondary,
     marginTop: 6,
-    marginBottom: -2,
+    marginBottom: -4,
     includeFontPadding: false,
   },
   settingsGroupCard: {
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 6,
+    borderRadius: 10,
     overflow: 'hidden',
   },
   settingRow: {
@@ -1491,7 +1204,7 @@ const styles = StyleSheet.create({
   },
   settingRowTitle: {
     fontFamily: typography.fontBold,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textPrimary,
     includeFontPadding: false,
   },
@@ -1500,62 +1213,5 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.textMuted,
     marginTop: 2,
-  },
-  systemBtnRow: {
-    flexDirection: 'row',
-    gap: 8,
-    padding: 12,
-  },
-  toggleBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    borderRadius: 3,
-    gap: 6,
-  },
-  toggleBtnActive: {
-    borderColor: colors.accent,
-    backgroundColor: 'rgba(229, 9, 20, 0.1)',
-  },
-  toggleDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.textMuted,
-  },
-  toggleDotActive: {
-    backgroundColor: colors.accent,
-  },
-  toggleText: {
-    fontFamily: typography.fontBold,
-    fontSize: 9,
-    color: colors.textMuted,
-    letterSpacing: 0.8,
-    includeFontPadding: false,
-  },
-  toggleTextActive: {
-    color: colors.accent,
-  },
-  settingsActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    borderRadius: 3,
-    justifyContent: 'center',
-  },
-  settingsActionBtnText: {
-    fontFamily: typography.fontBold,
-    fontSize: 9.5,
-    color: colors.textPrimary,
-    letterSpacing: 0.8,
-    includeFontPadding: false,
   },
 });

@@ -153,7 +153,7 @@ export async function scheduleReleaseAlert(item: ReleaseAlertItem): Promise<stri
 
     const notificationId = await Notifications.scheduleNotificationAsync({
       content: {
-        title: `HOQRUX // ${item.title.toUpperCase()}`,
+        title: `LIMON // ${item.title.toUpperCase()}`,
         body: bodyText,
         data: {
           url: `/title/${item.id}?type=${item.type || 'tv'}`,

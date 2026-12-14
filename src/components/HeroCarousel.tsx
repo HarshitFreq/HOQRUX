@@ -247,22 +247,22 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = memo(({
             <View style={styles.backdropPlaceholder} />
           )}
 
-          {/* Smooth Linear Gradient Overlays Fading Into colors.void (NO glassmorphism, NO hard cutoffs) */}
+          {/* Smooth Multi-Stop Linear Gradient Overlays Fading Into colors.void */}
           <LinearGradient
-            colors={['rgba(5, 5, 7, 0.65)', 'rgba(5, 5, 7, 0.15)', 'transparent']}
-            locations={[0, 0.5, 1]}
+            colors={['rgba(10, 10, 13, 0.62)', 'rgba(10, 10, 13, 0.22)', 'transparent']}
+            locations={[0, 0.45, 1]}
             style={styles.topVignette}
           />
           <LinearGradient
-            colors={['transparent', 'rgba(5, 5, 7, 0.7)', colors.void]}
-            locations={[0, 0.45, 1]}
+            colors={['transparent', 'rgba(10, 10, 13, 0.35)', 'rgba(10, 10, 13, 0.82)', colors.void]}
+            locations={[0, 0.35, 0.7, 1]}
             style={styles.bottomVignette}
           />
           <LinearGradient
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
-            colors={['rgba(5, 5, 7, 0.75)', 'rgba(5, 5, 7, 0.25)', 'transparent']}
-            locations={[0, 0.5, 1]}
+            colors={['rgba(10, 10, 13, 0.72)', 'rgba(10, 10, 13, 0.32)', 'transparent']}
+            locations={[0, 0.48, 1]}
             style={styles.leftVignette}
           />
         </View>
@@ -582,13 +582,13 @@ const styles = StyleSheet.create({
     borderColor: colors.borderLight,
     paddingHorizontal: 7,
     paddingVertical: 3,
-    borderRadius: 2,
+    borderRadius: 8,
     marginRight: 8,
   },
   redDot: {
     width: 4,
     height: 4,
-    borderRadius: 2,
+    borderRadius: 8,
     backgroundColor: colors.accent,
     marginRight: 6,
   },
@@ -607,7 +607,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderLight,
     paddingHorizontal: 6,
     paddingVertical: 2.5,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   ratingText: {
     fontFamily: typography.fontBold,
@@ -667,7 +667,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingHorizontal: 5,
     paddingVertical: 1,
-    borderRadius: 2,
+    borderRadius: 8,
     marginRight: 5,
   },
   genreText: {
@@ -694,7 +694,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.textPrimary,
     paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 2,
+    borderRadius: 8,
     marginRight: 8,
   },
   primaryLogButton: {
@@ -703,7 +703,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.textPrimary,
     paddingHorizontal: 13,
     paddingVertical: 7,
-    borderRadius: 2,
+    borderRadius: 8,
     marginRight: 8,
   },
   primaryLoggedButton: {
@@ -717,7 +717,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderHairline,
     paddingHorizontal: 6,
     paddingVertical: 2.5,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   ratioBadgeText: {
     fontFamily: typography.fontBold,
@@ -734,7 +734,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderLight,
     paddingHorizontal: 7,
     paddingVertical: 3,
-    borderRadius: 2,
+    borderRadius: 8,
     marginBottom: 6,
     maxWidth: '92%',
   },
@@ -782,7 +782,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   secondaryButtonText: {
     fontFamily: typography.fontBold,
@@ -818,7 +818,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(5, 5, 7, 0.7)',
     borderWidth: 1,
     borderColor: colors.borderHairline,
-    borderRadius: 2,
+    borderRadius: 8,
     padding: 2,
   },
   timelineSegment: {

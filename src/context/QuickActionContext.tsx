@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
   poster: {
     width: 40,
     height: 60,
-    borderRadius: 2,
+    borderRadius: 8,
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.border,
@@ -299,11 +299,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   statusBtnActive: {
     borderColor: colors.accent,
-    backgroundColor: 'rgba(255, 42, 42, 0.12)',
+    backgroundColor: colors.accentSubtle,
   },
   statusBtnText: {
     fontFamily: typography.fontBold,
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 2,
+    borderRadius: 8,
     marginBottom: 14,
   },
   listsSection: {
@@ -339,11 +339,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   listChipActive: {
     borderColor: colors.accent,
-    backgroundColor: 'rgba(255, 42, 42, 0.1)',
+    backgroundColor: colors.accentSubtle,
   },
   listChipText: {
     fontFamily: typography.fontMedium,
@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceHighlight,
     borderWidth: 1,
     borderColor: colors.borderLight,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   openDetailText: {
     fontFamily: typography.fontBold,

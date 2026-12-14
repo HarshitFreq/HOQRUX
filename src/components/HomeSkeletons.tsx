@@ -158,7 +158,7 @@ export const HomeFeedSkeleton: React.FC = () => {
   return (
     <View style={styles.container}>
       <HeroCarouselSkeleton />
-      <LandscapeRowSkeleton title="CONTINUE WATCHING" />
+      <LandscapeRowSkeleton title="QUEUE" />
       <Top10RowSkeleton />
       <PosterRowSkeleton title="POPULAR MOVIES" />
       <PosterRowSkeleton title="TOP RATED SERIES" />

@@ -273,17 +273,25 @@ export async function fetchHomeDiscovery(
       safeJson(upcomingRes),
     ]);
 
-    // Format items with w342 poster optimization (excluding concert films from narrative shelves)
+    const today = new Date().toISOString().split('T')[0];
+    const isReleased = (r: any) => {
+      const d = r?.release_date || r?.first_air_date;
+      return Boolean(d && d <= today);
+    };
+
+    // Format items with w342 poster optimization (excluding unreleased & concert films from Top 10 / narrative shelves)
     const trendingToday: MediaItem[] = (trendingJson.results || [])
-      .filter((r: any) => r.media_type !== 'person')
+      .filter((r: any) => r.media_type !== 'person' && isReleased(r))
       .map((r: any) => formatDiscoveryItem(r))
       .filter((it: MediaItem) => !isConcertFilm(it));
 
     const popularMovies: MediaItem[] = (popularJson.results || [])
+      .filter(isReleased)
       .map((r: any) => formatDiscoveryItem(r, 'movie'))
       .filter((it: MediaItem) => !isConcertFilm(it));
 
     const topRatedSeries: MediaItem[] = (topRatedJson.results || [])
+      .filter(isReleased)
       .map((r: any) => formatDiscoveryItem(r, 'tv'));
 
     const upcomingReleases: MediaItem[] = (upcomingJson.results || [])

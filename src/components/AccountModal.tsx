@@ -134,11 +134,11 @@ export const AccountModal: React.FC<AccountModalProps> = ({ visible, onClose }) 
           {/* Header */}
           <View style={styles.headerRow}>
             <View>
-              <Text style={styles.headerTitle}>HOQRUX ID</Text>
+              <Text style={styles.headerTitle}>Account</Text>
               <Text style={styles.headerSubtitle}>
                 {isAuthenticated
-                  ? 'PERSONAL LOGBOOK // BACKUP ACTIVE'
-                  : 'SIGN IN TO SYNC ACROSS ALL DEVICES'}
+                  ? 'Cloud backup active'
+                  : 'Sign in to sync across all devices'}
               </Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
@@ -300,7 +300,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ visible, onClose }) 
 
                 {/* Feature Highlights Card */}
                 <View style={styles.featuresCard}>
-                  <Text style={styles.featuresTitle}>HOQRUX LOGBOOK SYNC</Text>
+                  <Text style={styles.featuresTitle}>Cloud Sync</Text>
                   <View style={styles.featureItem}>
                     <Ionicons name="checkmark-sharp" size={14} color={COLOR_EMERALD} style={{ marginRight: 8 }} />
                     <Text style={styles.featureText}>Automatic cross-device cloud sync</Text>
@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
   statusDot: {
     width: 6,
     height: 6,
-    borderRadius: 3,
+    borderRadius: 8,
     marginRight: 6,
   },
   badgeText: {
@@ -585,7 +585,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   submitBtnText: {
-    color: colors.textPrimary,
+    color: colors.accentContrast,
     fontFamily: typography.fontBlack,
     fontSize: 12,
     letterSpacing: 1.5,

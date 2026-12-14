@@ -96,7 +96,7 @@ export default function OnboardingScreen() {
         >
           {step === 0 && (
             <View style={styles.stepWrap}>
-              <Text style={styles.brandLogo}>HOQRUX</Text>
+              <Text style={styles.brandLogo}>limon</Text>
               <Text style={styles.headline}>
                 Track what you watch.{'\n'}Find what to watch next.
               </Text>
@@ -307,17 +307,17 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   brandLogo: {
-    fontFamily: typography.fontBrand,
-    fontSize: 28,
-    color: colors.accent,
-    letterSpacing: Platform.OS === 'ios' ? 2 : 0,
+    fontFamily: typography.fontLogo,
+    fontSize: 42,
+    color: colors.brandAccent,
+    letterSpacing: 0.4,
     marginBottom: 22,
   },
   stepKicker: {
-    fontFamily: typography.fontBold,
-    fontSize: 11,
+    fontFamily: typography.fontBrand,
+    fontSize: 12,
     color: colors.accent,
-    letterSpacing: 1,
+    letterSpacing: 1.5,
     marginBottom: 10,
   },
   headline: {
@@ -368,7 +368,7 @@ const styles = StyleSheet.create({
   },
   regionChipActive: {
     borderColor: colors.accentBorder,
-    backgroundColor: 'rgba(255, 42, 42, 0.1)',
+    backgroundColor: colors.accentSubtle,
   },
   regionChipText: {
     fontFamily: typography.fontMedium,
@@ -410,7 +410,7 @@ const styles = StyleSheet.create({
   togglePill: {
     paddingVertical: 4,
     paddingHorizontal: 10,
-    borderRadius: 3,
+    borderRadius: 8,
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.borderLight,

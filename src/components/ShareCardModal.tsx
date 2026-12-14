@@ -135,10 +135,10 @@ async function renderWebStoryPng(
     ctx.fillText(note, W / 2, posterY + posterH + 305, W - 160);
   }
 
-  // Bottom HOQRUX mark
-  ctx.fillStyle = '#FF2A2A';
+  // Bottom LIMON mark
+  ctx.fillStyle = '#E8D5B5';
   ctx.font = '900 34px Inter, -apple-system, sans-serif';
-  ctx.fillText('HOQRUX', W / 2, H - 110);
+  ctx.fillText('limon', W / 2, H - 110);
 
   return new Promise((resolve) => {
     canvas.toBlob((blob) => resolve(blob), 'image/png', 1.0);
@@ -205,7 +205,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
       if (Platform.OS === 'web') {
         const blob = await renderWebStoryPng(mediaItem, tracking);
         if (blob) {
-          const filename = `hoqrux-${mediaItem.title
+          const filename = `limon-${mediaItem.title
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, '-')
             .slice(0, 32)}.png`;
@@ -358,7 +358,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                 ) : null}
 
                 <View style={styles.storyBrandFooter}>
-                  <Text style={styles.storyBrandText}>HOQRUX</Text>
+                  <Text style={styles.storyBrandText}>limon</Text>
                 </View>
               </View>
             </View>
@@ -492,7 +492,7 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingVertical: 3,
     paddingHorizontal: 8,
-    borderRadius: 2,
+    borderRadius: 8,
     backgroundColor: 'rgba(5, 5, 7, 0.72)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.12)',
@@ -513,7 +513,7 @@ const styles = StyleSheet.create({
   storyPoster: {
     width: 128,
     height: 192,
-    borderRadius: 3,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.14)',
     backgroundColor: colors.surfaceElevated,
@@ -563,10 +563,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   storyBrandText: {
-    fontFamily: typography.fontBrand,
-    fontSize: 13,
+    fontFamily: typography.fontLogo,
+    fontSize: 24,
     color: colors.accent,
-    letterSpacing: 1.5,
+    letterSpacing: 0.4,
   },
   linkBox: {
     flexDirection: 'row',

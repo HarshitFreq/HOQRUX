@@ -5,7 +5,7 @@ import type { ImageSource } from 'expo-image';
 
 const STORAGE_KEY = '@hoqrux/preferred_app_icon';
 
-export type AppIconId = 'default' | 'Signal' | 'Alabaster' | 'Chrome';
+export type AppIconId = 'default' | 'Alabaster' | 'Chrome';
 
 export interface AppIconPreset {
   id: AppIconId;
@@ -25,14 +25,6 @@ export const APP_ICON_PRESETS: AppIconPreset[] = [
     subtitle: 'Default',
     preview: require('../../assets/icon.png'),
     bgHex: '#000000',
-  },
-  {
-    id: 'Signal',
-    nativeName: 'Signal',
-    label: 'SIGNAL',
-    subtitle: 'Vermilion',
-    preview: require('../../assets/icons/icon-signal.png'),
-    bgHex: '#E50914',
   },
   {
     id: 'Alabaster',

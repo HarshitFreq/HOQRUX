@@ -27,6 +27,7 @@ export interface ReleaseRadarData {
   thisWeek: AiringEpisode[];
   upcoming: AiringEpisode[];
   lastUpdated: number;
+  trackedSignature?: string;
 }
 
 const STORAGE_KEY = '@hoqrux_release_radar_v1';
@@ -61,7 +62,7 @@ export function computeCountdown(airDateStr?: string): {
   });
 
   if (daysUntil === 0) {
-    return { daysUntil, countdownLabel: 'AIRS TODAY', badgeColor: '#E50914', formattedDate };
+    return { daysUntil, countdownLabel: 'AIRS TODAY', badgeColor: '#C4C4CE', formattedDate };
   } else if (daysUntil === 1) {
     return { daysUntil, countdownLabel: 'TOMORROW', badgeColor: '#F59E0B', formattedDate };
   } else if (daysUntil > 1 && daysUntil <= 7) {
@@ -86,22 +87,32 @@ export function computeCountdown(airDateStr?: string): {
 class AiringCalendarService {
   private memoryCache: ReleaseRadarData | null = null;
   private pendingPromise: Promise<ReleaseRadarData> | null = null;
+  private pendingSignature: string | null = null;
 
   async getReleaseRadar(trackedShowIds: string[] = [], forceRefresh = false): Promise<ReleaseRadarData> {
     const now = Date.now();
+    const trackedSignature = [...trackedShowIds].sort().join(',');
 
-    // 1. Check memory cache
-    if (!forceRefresh && this.memoryCache && now - this.memoryCache.lastUpdated < CACHE_TTL_MS) {
+    // 1. Check memory cache (must match tracked shows signature)
+    if (
+      !forceRefresh &&
+      this.memoryCache &&
+      this.memoryCache.trackedSignature === trackedSignature &&
+      now - this.memoryCache.lastUpdated < CACHE_TTL_MS
+    ) {
       return this.enrichWithTracked(this.memoryCache, trackedShowIds);
     }
 
-    // 2. Check AsyncStorage cache
+    // 2. Check AsyncStorage cache (must match tracked shows signature)
     if (!forceRefresh) {
       try {
         const raw = await AsyncStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed: ReleaseRadarData = JSON.parse(raw);
-          if (now - parsed.lastUpdated < CACHE_TTL_MS) {
+          if (
+            parsed.trackedSignature === trackedSignature &&
+            now - parsed.lastUpdated < CACHE_TTL_MS
+          ) {
             this.memoryCache = parsed;
             return this.enrichWithTracked(parsed, trackedShowIds);
           }
@@ -111,16 +122,18 @@ class AiringCalendarService {
       }
     }
 
-    // 3. If a fetch is already in-flight, await the exact same promise to deduplicate network requests
-    if (this.pendingPromise) {
+    // 3. Deduplicate concurrent identical requests
+    if (this.pendingPromise && this.pendingSignature === trackedSignature) {
       const result = await this.pendingPromise;
       return this.enrichWithTracked(result, trackedShowIds);
     }
 
     // 4. Fetch fresh data from TMDb
+    this.pendingSignature = trackedSignature;
     this.pendingPromise = (async () => {
       try {
         const freshData = await this.buildFreshRadarData(trackedShowIds);
+        freshData.trackedSignature = trackedSignature;
         this.memoryCache = freshData;
         await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(freshData)).catch(() => {});
         return freshData;
@@ -133,9 +146,11 @@ class AiringCalendarService {
           thisWeek: [],
           upcoming: [],
           lastUpdated: now,
+          trackedSignature,
         };
       } finally {
         this.pendingPromise = null;
+        this.pendingSignature = null;
       }
     })();
 
@@ -165,7 +180,7 @@ class AiringCalendarService {
 
     // Step A: Fetch details for user's tracked TV shows
     const trackedTvIds = trackedShowIds.filter((id) => id.startsWith('tv-') || !id.startsWith('movie-'));
-    const trackedDetailsPromises = trackedTvIds.slice(0, 6).map(async (showId) => {
+    const trackedDetailsPromises = trackedTvIds.slice(0, 25).map(async (showId) => {
       try {
         const details = await tmdbService.getMediaDetails(showId);
         if (details && details.type !== 'movie' && details.nextEpisodeToAir) {

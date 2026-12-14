@@ -204,10 +204,11 @@ export const streamingPlatformService = {
       const rowPromises = STREAMING_PLATFORMS_CONFIG.map(async (config) => {
         const encRegion = encodeURIComponent(region);
         const encProvider = encodeURIComponent(String(config.providerId));
+        const today = new Date().toISOString().split('T')[0];
 
         if (config.isAnimeOnly) {
           // Top Anime on Crunchyroll: tv endpoint with with_genres=16 (Animation)
-          const url = `${TMDB_API_BASE}/discover/tv?api_key=${apiKey}&watch_region=${encRegion}&with_watch_providers=${encProvider}&with_genres=16&sort_by=popularity.desc&page=1`;
+          const url = `${TMDB_API_BASE}/discover/tv?api_key=${apiKey}&watch_region=${encRegion}&with_watch_providers=${encProvider}&with_genres=16&first_air_date.lte=${today}&sort_by=popularity.desc&page=1`;
           const res = await fetchWithTimeout(url);
           const data = res && res.ok ? await res.json().catch(() => ({ results: [] })) : { results: [] };
           const items: MediaItem[] = (data.results || []).map((r: any) =>
@@ -224,8 +225,8 @@ export const streamingPlatformService = {
         }
 
         // Parallel fetch for Movies and TV Series for the provider
-        const movieUrl = `${TMDB_API_BASE}/discover/movie?api_key=${apiKey}&watch_region=${encRegion}&with_watch_providers=${encProvider}&sort_by=popularity.desc&page=1`;
-        const tvUrl = `${TMDB_API_BASE}/discover/tv?api_key=${apiKey}&watch_region=${encRegion}&with_watch_providers=${encProvider}&sort_by=popularity.desc&page=1`;
+        const movieUrl = `${TMDB_API_BASE}/discover/movie?api_key=${apiKey}&watch_region=${encRegion}&with_watch_providers=${encProvider}&primary_release_date.lte=${today}&sort_by=popularity.desc&page=1`;
+        const tvUrl = `${TMDB_API_BASE}/discover/tv?api_key=${apiKey}&watch_region=${encRegion}&with_watch_providers=${encProvider}&first_air_date.lte=${today}&sort_by=popularity.desc&page=1`;
 
         const [movieRes, tvRes] = await Promise.all([
           fetchWithTimeout(movieUrl).then((r) => (r && r.ok ? r.json().catch(() => ({ results: [] })) : { results: [] })),

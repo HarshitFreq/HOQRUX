@@ -35,7 +35,7 @@ StatCard.displayName = 'StatCard';
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 3,
+    borderRadius: 8,
     padding: 12,
     borderWidth: 1,
     borderColor: colors.border,

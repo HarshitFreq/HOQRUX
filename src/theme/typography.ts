@@ -10,45 +10,52 @@ export function getDynamicFontSize(baseSize: number, maxMultiplier = 1.3): numbe
   return Math.round(baseSize * Math.min(fontScale, maxMultiplier));
 }
 
+const WEB_FALLBACK = "'Plus Jakarta Sans', Inter, -apple-system, system-ui, sans-serif";
+
 export const typography = {
+  fontLogo: Platform.select({
+    ios: 'GrandHotel_400Regular',
+    android: 'GrandHotel_400Regular',
+    default: `'Grand Hotel', ${WEB_FALLBACK}`,
+  }),
   fontBrand: Platform.select({
     ios: 'Asimovian-Regular',
     android: 'Asimovian-Regular',
-    default: 'Asimovian-Regular, Satoshi-Black, sans-serif',
+    default: `Asimovian-Regular, ${WEB_FALLBACK}`,
   }),
   fontBlack: Platform.select({
-    ios: 'Satoshi-Black',
-    android: 'Satoshi-Black',
-    default: 'Satoshi-Black, Inter, -apple-system, system-ui, Helvetica, sans-serif',
+    ios: 'PlusJakartaSans_800ExtraBold',
+    android: 'PlusJakartaSans_800ExtraBold',
+    default: `PlusJakartaSans_800ExtraBold, ${WEB_FALLBACK}`,
   }),
   fontTitle: Platform.select({
-    ios: 'Satoshi-Bold',
-    android: 'Satoshi-Bold',
-    default: 'Satoshi-Bold, Inter, -apple-system, system-ui, Helvetica, sans-serif',
+    ios: 'PlusJakartaSans_700Bold',
+    android: 'PlusJakartaSans_700Bold',
+    default: `PlusJakartaSans_700Bold, ${WEB_FALLBACK}`,
   }),
   fontBold: Platform.select({
-    ios: 'Satoshi-Bold',
-    android: 'Satoshi-Bold',
-    default: 'Satoshi-Bold, Inter, -apple-system, system-ui, Helvetica, sans-serif',
+    ios: 'PlusJakartaSans_700Bold',
+    android: 'PlusJakartaSans_700Bold',
+    default: `PlusJakartaSans_700Bold, ${WEB_FALLBACK}`,
   }),
   fontSemiBold: Platform.select({
-    ios: 'Satoshi-Bold',
-    android: 'Satoshi-Bold',
-    default: 'Satoshi-Bold, Inter, -apple-system, system-ui, Helvetica, sans-serif',
+    ios: 'PlusJakartaSans_600SemiBold',
+    android: 'PlusJakartaSans_600SemiBold',
+    default: `PlusJakartaSans_600SemiBold, ${WEB_FALLBACK}`,
   }),
   fontMedium: Platform.select({
-    ios: 'Satoshi-Medium',
-    android: 'Satoshi-Medium',
-    default: 'Satoshi-Medium, Inter, -apple-system, system-ui, Helvetica, sans-serif',
+    ios: 'PlusJakartaSans_500Medium',
+    android: 'PlusJakartaSans_500Medium',
+    default: `PlusJakartaSans_500Medium, ${WEB_FALLBACK}`,
   }),
   fontBody: Platform.select({
-    ios: 'Satoshi-Regular',
-    android: 'Satoshi-Regular',
-    default: 'Satoshi-Regular, Inter, -apple-system, system-ui, Helvetica, sans-serif',
+    ios: 'PlusJakartaSans_400Regular',
+    android: 'PlusJakartaSans_400Regular',
+    default: `PlusJakartaSans_400Regular, ${WEB_FALLBACK}`,
   }),
   fontLight: Platform.select({
-    ios: 'Satoshi-Light',
-    android: 'Satoshi-Light',
-    default: 'Satoshi-Light, Inter, -apple-system, system-ui, Helvetica, sans-serif',
+    ios: 'PlusJakartaSans_300Light',
+    android: 'PlusJakartaSans_300Light',
+    default: `PlusJakartaSans_300Light, ${WEB_FALLBACK}`,
   }),
 };

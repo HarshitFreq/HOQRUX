@@ -12,6 +12,7 @@ import {
   Platform,
   BackHandler,
   useWindowDimensions,
+  LayoutAnimation,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -21,7 +22,7 @@ import { typography } from '../../theme/typography';
 import { mediaEngine } from '../../services/api/mediaEngine';
 import { MediaItem } from '../../services/types';
 import { PosterCard } from '../../components/PosterCard';
-import { RandomPickerModal } from '../../components/RandomPickerModal';
+import { AmbientBackground } from '../../components/AmbientBackground';
 import { ExploreFilterModal, ExploreFilters } from '../../components/ExploreFilterModal';
 import { typoCorrectionService } from '../../services/typoCorrection';
 import { useTracking } from '../../context/TrackingContext';
@@ -33,16 +34,16 @@ import {
 } from '../../services/genreCatalogueService';
 
 const FORMAT_OPTIONS: { id: GenreFormat; label: string }[] = [
-  { id: 'all', label: 'ALL' },
-  { id: 'movie', label: 'FILMS' },
-  { id: 'tv', label: 'SERIES' },
-  { id: 'anime', label: 'ANIME' },
+  { id: 'all', label: 'All' },
+  { id: 'movie', label: 'Films' },
+  { id: 'tv', label: 'Series' },
+  { id: 'anime', label: 'Anime' },
 ];
 
 const SORT_OPTIONS: { id: GenreSort; label: string; shortLabel: string }[] = [
-  { id: 'popularity.desc', label: 'POPULAR', shortLabel: 'POPULAR' },
-  { id: 'vote_average.desc', label: 'TOP RATED', shortLabel: 'TOP RATED' },
-  { id: 'primary_release_date.desc', label: 'NEWEST', shortLabel: 'NEWEST' },
+  { id: 'popularity.desc', label: 'Popular', shortLabel: 'Popular' },
+  { id: 'vote_average.desc', label: 'Top Rated', shortLabel: 'Top Rated' },
+  { id: 'primary_release_date.desc', label: 'Newest', shortLabel: 'Newest' },
 ];
 
 const QUICK_TRENDING_PICKS = [
@@ -104,7 +105,6 @@ export default function ExploreScreen() {
   const [isLoadingGenre, setIsLoadingGenre] = useState(true);
   const [isLoadingMoreGenre, setIsLoadingMoreGenre] = useState(false);
   const [hasMoreGenre, setHasMoreGenre] = useState(true);
-  const [isRandomModalOpen, setIsRandomModalOpen] = useState(false);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [exploreFilters, setExploreFilters] = useState<ExploreFilters>({});
 
@@ -359,6 +359,9 @@ export default function ExploreScreen() {
   const handleSelectGenre = (id: string) => {
     if (id === selectedGenreId) return;
     Haptics.selectionAsync();
+    if (Platform.OS !== 'web') {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    }
     setIsLoadingGenre(true);
     setSelectedGenreId(id);
   };
@@ -368,15 +371,6 @@ export default function ExploreScreen() {
     Haptics.selectionAsync();
     setIsLoadingGenre(true);
     setSelectedFormat(fmt);
-  };
-
-  // Cycle through Sort Options on tap
-  const handleCycleSort = () => {
-    Haptics.selectionAsync();
-    setIsLoadingGenre(true);
-    const currentIndex = SORT_OPTIONS.findIndex((s) => s.id === selectedSort);
-    const nextIndex = (currentIndex + 1) % SORT_OPTIONS.length;
-    setSelectedSort(SORT_OPTIONS[nextIndex].id);
   };
 
   const hasAdvancedFilters = Boolean(
@@ -417,74 +411,88 @@ export default function ExploreScreen() {
   const showRecentSearchesOverlay =
     isInputFocused && !isSearchActive && (recentSearches.length > 0 || QUICK_TRENDING_PICKS.length > 0);
 
-  const currentSortLabel =
-    SORT_OPTIONS.find((s) => s.id === selectedSort)?.label || 'POPULAR';
+  const activeFilterSummary = useMemo(() => {
+    const parts: string[] = [];
+    if (selectedFormat !== 'all') {
+      const lbl = FORMAT_OPTIONS.find((f) => f.id === selectedFormat)?.label;
+      if (lbl) parts.push(lbl);
+    }
+    if (selectedGenreId.toUpperCase() !== 'ALL') {
+      const lbl = genreList.find((g) => g.id.toUpperCase() === selectedGenreId.toUpperCase())?.name;
+      if (lbl) parts.push(lbl);
+    }
+    if (selectedSort !== 'popularity.desc') {
+      const lbl = SORT_OPTIONS.find((s) => s.id === selectedSort)?.label;
+      if (lbl) parts.push(lbl);
+    }
+    if (exploreFilters.decade) parts.push(exploreFilters.decade);
+    if (exploreFilters.minRating) parts.push(`${exploreFilters.minRating}.0+`);
+    if (exploreFilters.watchProviderId) parts.push('Streaming');
+    if (exploreFilters.runtimeFilter) parts.push(exploreFilters.runtimeFilter);
+    return parts.join(' · ');
+  }, [selectedFormat, selectedGenreId, genreList, selectedSort, exploreFilters]);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      {/* 1. TOP HEADER & UNIVERSAL SEARCH BAR */}
+      <AmbientBackground />
+      {/* 1. MINIMAL SINGLE-ROW SEARCH & QUICK ACTIONS */}
       <View style={styles.header}>
-        <View style={styles.headerContent}>
-          <View style={styles.headerTitleRow}>
-            <Text
-              style={styles.headerTitle}
-              allowFontScaling={true}
-              maxFontSizeMultiplier={1.25}
-            >
-              EXPLORE
-            </Text>
+        <View style={[styles.headerContent, isDesktop && styles.headerContentDesktop]}>
+          <View style={styles.topSearchRow}>
+            <View style={[styles.searchBar, isInputFocused && styles.searchBarFocused]}>
+              <Ionicons
+                name="search"
+                size={16}
+                color={isInputFocused ? colors.accent : colors.textSecondary}
+                style={styles.searchIcon}
+              />
+              <TextInput
+                ref={searchBarRef}
+                style={styles.searchInput}
+                placeholder="Search films, series, anime..."
+                placeholderTextColor={colors.textMuted}
+                value={query}
+                onChangeText={handleQueryChange}
+                onFocus={() => setIsInputFocused(true)}
+                onBlur={() => {
+                  setTimeout(() => setIsInputFocused(false), 250);
+                }}
+                autoCorrect={false}
+                spellCheck={false}
+                returnKeyType="search"
+                onSubmitEditing={() => {
+                  if (query.trim()) {
+                    storageService.saveRecentSearch(query.trim()).then(setRecentSearches);
+                  }
+                  Keyboard.dismiss();
+                }}
+              />
+              {query.length > 0 && (
+                <TouchableOpacity
+                  onPress={handleClearQuery}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="close-circle" size={17} color={colors.textSecondary} />
+                </TouchableOpacity>
+              )}
+            </View>
 
             <TouchableOpacity
-              style={styles.randomBtn}
-              activeOpacity={0.8}
+              style={[styles.iconActionBtn, isFilterDirty && styles.iconActionBtnActive]}
+              activeOpacity={0.75}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setIsRandomModalOpen(true);
+                Haptics.selectionAsync();
+                setIsFilterModalOpen(true);
               }}
+              accessibilityLabel="Filters"
             >
-              <Ionicons name="dice-outline" size={13} color={colors.accent} style={{ marginRight: 5 }} />
-              <Text style={styles.randomBtnText}>SURPRISE ME</Text>
+              <Ionicons
+                name="options-outline"
+                size={18}
+                color={isFilterDirty ? colors.accent : colors.textPrimary}
+              />
             </TouchableOpacity>
-          </View>
-
-          {/* Swiss Brutalist Search Input */}
-          <View style={[styles.searchBar, isInputFocused && styles.searchBarFocused]}>
-            <Ionicons
-              name="search"
-              size={16}
-              color={isInputFocused ? colors.accent : colors.textSecondary}
-              style={styles.searchIcon}
-            />
-            <TextInput
-              ref={searchBarRef}
-              style={styles.searchInput}
-              placeholder="Search films, series, anime, directors..."
-              placeholderTextColor={colors.textMuted}
-              value={query}
-              onChangeText={handleQueryChange}
-              onFocus={() => setIsInputFocused(true)}
-              onBlur={() => {
-                setTimeout(() => setIsInputFocused(false), 250);
-              }}
-              autoCorrect={false}
-              spellCheck={false}
-              returnKeyType="search"
-              onSubmitEditing={() => {
-                if (query.trim()) {
-                  storageService.saveRecentSearch(query.trim()).then(setRecentSearches);
-                }
-                Keyboard.dismiss();
-              }}
-            />
-            {query.length > 0 && (
-              <TouchableOpacity
-                onPress={handleClearQuery}
-                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                activeOpacity={0.7}
-              >
-                <Ionicons name="close-circle" size={17} color={colors.textSecondary} />
-              </TouchableOpacity>
-            )}
           </View>
 
           {/* Live Typo & Predictive Autocomplete Chips */}
@@ -588,42 +596,21 @@ export default function ExploreScreen() {
         // UNIVERSAL SEARCH RESULTS VIEW
         // ========================================================
         <View style={[styles.searchContainer, isDesktop && styles.containerDesktop]}>
-          {/* Format Filter Bar during search */}
-          <View style={styles.searchFormatBar}>
-            <View style={styles.segmentedContainer}>
-              {FORMAT_OPTIONS.map((fmt, idx) => {
-                const isActive = selectedFormat === fmt.id;
-                const isLast = idx === FORMAT_OPTIONS.length - 1;
-                return (
-                  <TouchableOpacity
-                    key={fmt.id}
-                    style={[
-                      styles.segmentBtn,
-                      isLast && { borderRightWidth: 0 },
-                      isActive && styles.segmentBtnActive,
-                    ]}
-                    onPress={() => handleSelectFormat(fmt.id)}
-                    activeOpacity={0.75}
-                  >
-                    <Text
-                      style={[styles.segmentBtnText, isActive && styles.segmentBtnTextActive]}
-                      allowFontScaling={true}
-                      maxFontSizeMultiplier={1.2}
-                    >
-                      {fmt.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-
           <FlatList
             key={`search-${numColumns}`}
             data={searchResults}
             keyExtractor={(item) => item.id}
             numColumns={numColumns}
-            renderItem={({ item }) => <PosterCard item={item} width={cardWidth} showProgress={false} showBadges={true} />}
+            renderItem={({ item }) => (
+              <PosterCard
+                item={item}
+                width={cardWidth}
+                showProgress={false}
+                showBadges={false}
+                showTitle={true}
+                style={styles.gridPosterCard}
+              />
+            )}
             columnWrapperStyle={styles.gridRow}
             contentContainerStyle={[styles.searchGridContent, isDesktop && styles.gridContentDesktop]}
             showsVerticalScrollIndicator={false}
@@ -693,152 +680,21 @@ export default function ExploreScreen() {
         // STREAMLINED GENRE & DISCOVERY CATALOGUE VIEW
         // ========================================================
         <View style={[styles.genreCatalogueContainer, isDesktop && styles.containerDesktop]}>
-          {/* STREAMLINED FILTER CONTROL: 2 SLEEK ROWS INSTEAD OF 3 CLUTTERED TIERS */}
-          <View style={styles.streamlinedFilterSection}>
-            {/* Row 1: 4-Way Segmented Format Rail */}
-            <View style={styles.segmentedContainer}>
-              {FORMAT_OPTIONS.map((fmt, idx) => {
-                const isActive = selectedFormat === fmt.id;
-                const isLast = idx === FORMAT_OPTIONS.length - 1;
-                return (
-                  <TouchableOpacity
-                    key={fmt.id}
-                    style={[
-                      styles.segmentBtn,
-                      isLast && { borderRightWidth: 0 },
-                      isActive && styles.segmentBtnActive,
-                    ]}
-                    onPress={() => handleSelectFormat(fmt.id)}
-                    activeOpacity={0.75}
-                  >
-                    <Text
-                      style={[styles.segmentBtnText, isActive && styles.segmentBtnTextActive]}
-                      allowFontScaling={true}
-                      maxFontSizeMultiplier={1.2}
-                    >
-                      {fmt.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            {/* Row 2: Clean Combined Sort Toggle + Horizontal Genre Rail */}
-            <View style={styles.genreAndSortRow}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.genreAndSortContent}
-              >
-                {/* 1. Cycle Sort Pill */}
-                <TouchableOpacity
-                  style={[
-                    styles.cycleSortPill,
-                    selectedSort !== 'popularity.desc' && styles.cycleSortPillActive,
-                  ]}
-                  onPress={handleCycleSort}
-                  activeOpacity={0.75}
-                >
-                  <Ionicons
-                    name="swap-vertical-outline"
-                    size={11}
-                    color={selectedSort !== 'popularity.desc' ? colors.accent : colors.textSecondary}
-                    style={{ marginRight: 4 }}
-                  />
-                  <Text
-                    style={[
-                      styles.cycleSortText,
-                      selectedSort !== 'popularity.desc' && styles.cycleSortTextActive,
-                    ]}
-                  >
-                    {currentSortLabel}
-                  </Text>
-                </TouchableOpacity>
-
-                {/* 1b. Single Filter Sheet Trigger */}
-                <TouchableOpacity
-                  style={[
-                    styles.cycleSortPill,
-                    { marginLeft: 6 },
-                    hasAdvancedFilters && styles.cycleSortPillActive,
-                  ]}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    setIsFilterModalOpen(true);
-                  }}
-                  activeOpacity={0.75}
-                >
-                  <Ionicons
-                    name="options-outline"
-                    size={12}
-                    color={hasAdvancedFilters ? colors.accent : colors.textSecondary}
-                    style={{ marginRight: 4 }}
-                  />
-                  <Text
-                    style={[
-                      styles.cycleSortText,
-                      hasAdvancedFilters && styles.cycleSortTextActive,
-                    ]}
-                  >
-                    FILTERS{hasAdvancedFilters ? ' •' : ''}
-                  </Text>
-                </TouchableOpacity>
-
-                {/* 2. Reset Filter Chip (If any filter changed) */}
-                {isFilterDirty && (
-                  <TouchableOpacity
-                    style={styles.inlineResetBtn}
-                    onPress={handleResetFilters}
-                    activeOpacity={0.75}
-                  >
-                    <Ionicons name="close" size={11} color={colors.accent} style={{ marginRight: 2 }} />
-                    <Text style={styles.inlineResetText}>RESET</Text>
-                  </TouchableOpacity>
-                )}
-
-                {/* Vertical Divider in Rail */}
-                <View style={styles.railDivider} />
-
-                {/* 3. Genre Pills */}
-                {genreList.map((g) => {
-                  const isActive = selectedGenreId.toUpperCase() === g.id.toUpperCase();
-                  return (
-                    <TouchableOpacity
-                      key={g.id}
-                      onPress={() => handleSelectGenre(g.id)}
-                      style={[styles.genrePill, isActive && styles.genrePillActive]}
-                      activeOpacity={0.75}
-                    >
-                      <Text
-                        style={[
-                          styles.genrePillText,
-                          isActive ? styles.genrePillTextActive : styles.genrePillTextInactive,
-                        ]}
-                        allowFontScaling={true}
-                        maxFontSizeMultiplier={1.2}
-                      >
-                        {g.name}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          </View>
-
-          {/* 3-Column API Catalogue Grid with Dynamic Card Width */}
+          {/* 3-Column Clean Poster Grid */}
           {isLoadingGenre ? (
-            <View style={styles.skeletonGrid}>
-              {[1, 2, 3, 4, 5, 6].map((i) => (
-                <View
-                  key={i}
-                  style={[
-                    styles.skeletonCard,
-                    { width: cardWidth, height: cardWidth * 1.5 },
-                  ]}
-                />
-              ))}
-            </View>
+            <>
+              <View style={styles.skeletonGrid}>
+                {[1, 2, 3, 4, 5, 6].map((i) => (
+                  <View
+                    key={i}
+                    style={[
+                      styles.skeletonCard,
+                      { width: cardWidth, height: cardWidth * 1.5 },
+                    ]}
+                  />
+                ))}
+              </View>
+            </>
           ) : (
             <FlatList
               key={`genre-${numColumns}`}
@@ -846,39 +702,71 @@ export default function ExploreScreen() {
               keyExtractor={(item, index) => `${item.id}-${index}`}
               numColumns={numColumns}
               renderItem={({ item }) => (
-                <PosterCard item={item} width={cardWidth} showProgress={false} showBadges={true} />
+                <PosterCard
+                  item={item}
+                  width={cardWidth}
+                  showProgress={false}
+                  showBadges={false}
+                  showTitle={false}
+                  style={styles.gridPosterCard}
+                />
               )}
               columnWrapperStyle={styles.gridRow}
               contentContainerStyle={[styles.catalogueGridContent, isDesktop && styles.gridContentDesktop]}
               showsVerticalScrollIndicator={false}
+              initialNumToRender={12}
+              maxToRenderPerBatch={12}
+              windowSize={5}
+              removeClippedSubviews={Platform.OS === 'android'}
               onEndReached={handleLoadMoreGenre}
               onEndReachedThreshold={0.5}
+              ListHeaderComponent={
+                isFilterDirty ? (
+                  <View style={styles.activeFilterBar}>
+                    <TouchableOpacity
+                      style={styles.activeFilterSummaryBtn}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        setIsFilterModalOpen(true);
+                      }}
+                      activeOpacity={0.75}
+                    >
+                      <Ionicons name="funnel-outline" size={12} color={colors.accent} />
+                      <Text style={styles.activeFilterSummaryText} numberOfLines={1}>
+                        {activeFilterSummary}
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.inlineResetBtn}
+                      onPress={handleResetFilters}
+                      activeOpacity={0.75}
+                    >
+                      <Ionicons name="close" size={11} color={colors.accent} style={{ marginRight: 2 }} />
+                      <Text style={styles.inlineResetText}>Reset</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  <View style={styles.gridTopSpacer} />
+                )
+              }
               ListFooterComponent={
                 isLoadingMoreGenre ? (
                   <View style={styles.footerLoader}>
                     <ActivityIndicator size="small" color={colors.accent} />
-                    <Text style={styles.footerLoaderText}>LOADING...</Text>
-                  </View>
-                ) : !hasMoreGenre && genreItems.length > 0 ? (
-                  <View style={styles.footerEnd}>
-                    <Text style={styles.footerEndText}>END OF RESULTS</Text>
                   </View>
                 ) : undefined
               }
               ListEmptyComponent={
                 <View style={styles.emptyContainer}>
-                  <Ionicons name="film-outline" size={32} color={colors.textMuted} style={{ marginBottom: 12 }} />
-                  <Text style={styles.emptyTitle}>NO TITLES IN THIS GENRE</Text>
-                  <Text style={styles.emptySubtitle}>
-                    No titles matching this format and sort filter. Try selecting another filter.
-                  </Text>
+                  <Ionicons name="film-outline" size={30} color={colors.textMuted} style={{ marginBottom: 10 }} />
+                  <Text style={styles.emptyTitle}>No titles found</Text>
                   {isFilterDirty && (
                     <TouchableOpacity
-                      style={styles.emptyResetBtn}
+                      style={[styles.emptyResetBtn, { marginTop: 12 }]}
                       onPress={handleResetFilters}
                       activeOpacity={0.8}
                     >
-                      <Text style={styles.emptyResetBtnText}>RESET ALL FILTERS</Text>
+                      <Text style={styles.emptyResetBtnText}>Reset filters</Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -888,12 +776,6 @@ export default function ExploreScreen() {
         </View>
       )}
 
-      {/* Random Recommendation Modal ("Surprise Me") */}
-      <RandomPickerModal
-        visible={isRandomModalOpen}
-        onClose={() => setIsRandomModalOpen(false)}
-        exploreItems={genreItems}
-      />
       <ExploreFilterModal
         visible={isFilterModalOpen}
         filters={exploreFilters}
@@ -901,6 +783,17 @@ export default function ExploreScreen() {
           setExploreFilters(next);
           setIsLoadingGenre(true);
         }}
+        category={selectedFormat}
+        onSelectCategory={handleSelectFormat}
+        genreId={selectedGenreId}
+        onSelectGenre={handleSelectGenre}
+        genres={genreList}
+        sort={selectedSort}
+        onSelectSort={(next) => {
+          setSelectedSort(next);
+          setIsLoadingGenre(true);
+        }}
+        onResetAll={handleResetFilters}
         onClose={() => setIsFilterModalOpen(false)}
       />
     </SafeAreaView>
@@ -914,11 +807,9 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: 16,
-    paddingTop: Platform.OS === 'web' ? ('max(env(safe-area-inset-top, 0px), 12px)' as any) : 8,
-    paddingBottom: 12,
-    backgroundColor: colors.void,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    paddingTop: Platform.OS === 'web' ? ('max(env(safe-area-inset-top, 0px), 12px)' as any) : 10,
+    paddingBottom: 10,
+    backgroundColor: 'transparent',
   },
   headerContent: {
     width: '100%',
@@ -927,37 +818,27 @@ const styles = StyleSheet.create({
     maxWidth: 1280,
     alignSelf: 'center',
   },
-  headerTitleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  headerTitle: {
-    fontFamily: typography.fontBlack,
-    fontSize: 20,
-    letterSpacing: Platform.OS === 'ios' ? 2 : 0,
-    color: colors.textPrimary,
-    includeFontPadding: false,
-  },
-  randomBtn: {
+  topSearchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 5.5,
+    gap: 8,
+  },
+  iconActionBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 8,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.borderLight,
-    borderRadius: 2,
+    borderColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  randomBtnText: {
-    fontFamily: typography.fontBold,
-    fontSize: 10,
-    letterSpacing: 0.8,
-    color: colors.textPrimary,
-    includeFontPadding: false,
+  iconActionBtnActive: {
+    borderColor: colors.accentBorder,
+    backgroundColor: colors.accentSubtle,
   },
   searchBar: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
@@ -965,7 +846,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingHorizontal: 12,
     height: 44,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   searchBarFocused: {
     borderColor: colors.accent,
@@ -997,7 +878,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   suggestionPillText: {
     fontFamily: typography.fontMedium,
@@ -1049,7 +930,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 2,
+    borderRadius: 8,
     overflow: 'hidden',
   },
   recentChipMain: {
@@ -1074,7 +955,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.08)',
-    borderRadius: 2,
+    borderRadius: 8,
   },
   trendingChipText: {
     fontFamily: typography.fontMedium,
@@ -1085,7 +966,7 @@ const styles = StyleSheet.create({
 
   // Streamlined Filter Section
   streamlinedFilterSection: {
-    backgroundColor: colors.void,
+    backgroundColor: 'transparent',
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
@@ -1095,118 +976,86 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  segmentBtn: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 10,
-    borderRightWidth: 1,
-    borderRightColor: colors.border,
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
+  gridTopSpacer: {
+    height: 8,
   },
-  segmentBtnActive: {
-    backgroundColor: 'rgba(229, 9, 20, 0.12)',
-    borderBottomColor: colors.accent,
-  },
-  segmentBtnText: {
-    fontFamily: typography.fontBold,
-    fontSize: 10.5,
-    letterSpacing: 0.8,
-    color: colors.textSecondary,
-    includeFontPadding: false,
-  },
-  segmentBtnTextActive: {
-    color: colors.accent,
-  },
-  genreAndSortRow: {
-    paddingVertical: 10,
-    backgroundColor: colors.void,
-  },
-  genreAndSortContent: {
-    paddingHorizontal: 16,
+  activeFilterBar: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 8,
+    paddingTop: 6,
+    paddingBottom: 12,
   },
-  cycleSortPill: {
+  activeFilterSummaryBtn: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 11,
+    gap: 6,
+    paddingHorizontal: 10,
     paddingVertical: 7,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.borderLight,
-    borderRadius: 2,
+    borderColor: colors.border,
+    borderRadius: 8,
   },
-  cycleSortPillActive: {
-    borderColor: colors.accent,
-    backgroundColor: 'rgba(229, 9, 20, 0.12)',
-  },
-  cycleSortText: {
-    fontFamily: typography.fontBold,
-    fontSize: 9.5,
-    letterSpacing: 0.6,
-    color: colors.textSecondary,
+  activeFilterSummaryText: {
+    flex: 1,
+    fontFamily: typography.fontMedium,
+    fontSize: 11.5,
+    color: colors.textPrimary,
     includeFontPadding: false,
-  },
-  cycleSortTextActive: {
-    color: colors.accent,
   },
   inlineResetBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 9,
     paddingVertical: 7,
-    backgroundColor: 'rgba(229, 9, 20, 0.12)',
+    backgroundColor: colors.accentSubtle,
     borderWidth: 1,
-    borderColor: colors.accent,
-    borderRadius: 2,
+    borderColor: colors.accentBorder,
+    borderRadius: 8,
   },
   inlineResetText: {
     fontFamily: typography.fontBold,
-    fontSize: 9,
-    letterSpacing: 0.8,
+    fontSize: 10,
     color: colors.accent,
     includeFontPadding: false,
   },
-  railDivider: {
-    width: 1,
-    height: 16,
-    backgroundColor: colors.border,
-    marginHorizontal: 1,
-  },
   genrePill: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    backgroundColor: colors.surface,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 2,
+    borderColor: 'transparent',
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   genrePillActive: {
-    borderColor: colors.accent,
-    backgroundColor: 'rgba(229, 9, 20, 0.12)',
+    borderColor: colors.accentBorder,
+    backgroundColor: colors.accentSubtle,
   },
   genrePillText: {
     fontFamily: typography.fontBold,
-    fontSize: 9.5,
-    letterSpacing: 0.6,
+    fontSize: 11,
     includeFontPadding: false,
   },
   genrePillTextActive: {
-    color: colors.accent,
+    color: colors.textPrimary,
   },
   genrePillTextInactive: {
-    color: colors.textSecondary,
+    color: colors.textMuted,
   },
 
   // Grid & Content
   gridRow: {
     gap: GRID_GAP,
-    marginBottom: 12,
+    marginBottom: 10,
+  },
+  gridPosterCard: {
+    marginRight: 0,
+    marginBottom: 0,
   },
   searchContainer: {
     flex: 1,
@@ -1247,7 +1096,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   clearFormatText: {
     fontFamily: typography.fontBold,
@@ -1276,7 +1125,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     marginBottom: 12,
-    borderRadius: 3,
+    borderRadius: 8,
   },
   footerLoader: {
     flexDirection: 'row',
@@ -1327,8 +1176,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderWidth: 1,
     borderColor: colors.accent,
-    backgroundColor: 'rgba(229, 9, 20, 0.12)',
-    borderRadius: 2,
+    backgroundColor: colors.accentSubtle,
+    borderRadius: 8,
   },
   emptyResetBtnText: {
     fontFamily: typography.fontBold,

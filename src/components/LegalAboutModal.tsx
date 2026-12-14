@@ -47,9 +47,9 @@ export const LegalAboutModal: React.FC<LegalAboutModalProps> = ({
             <View style={styles.headerLeft}>
               <View style={styles.statusRow}>
                 <View style={styles.accentDot} />
-                <Text style={styles.headerIndex}>HOQRUX // ARCHIVE REPORT</Text>
+                <Text style={styles.headerIndex}>About</Text>
               </View>
-              <Text style={styles.headerTitle}>LEGAL & POLICIES</Text>
+              <Text style={styles.headerTitle}>Legal & Policies</Text>
             </View>
             <TouchableOpacity
               onPress={onClose}
@@ -67,22 +67,22 @@ export const LegalAboutModal: React.FC<LegalAboutModalProps> = ({
           >
             {/* App Meta Section */}
             <View style={styles.aboutCard}>
-              <Text style={styles.cardHeading}>ARCHITECTURE</Text>
+              <Text style={styles.cardHeading}>Overview</Text>
               <Text style={styles.cardDesc}>
-                Pure Swiss Brutalist cinema, television, and anime tracker. Built with local-first persistence, dual-layer caching, and real-time cloud synchronization.
+                Minimal cinema, television, and anime tracker. Built with local-first persistence and real-time cloud sync.
               </Text>
               <View style={styles.metaRow}>
-                <Text style={styles.metaLabel}>VERSION</Text>
-                <Text style={styles.metaValue}>1.0.0 (RELEASE)</Text>
+                <Text style={styles.metaLabel}>Version</Text>
+                <Text style={styles.metaValue}>1.0.0</Text>
               </View>
               <View style={styles.metaRow}>
-                <Text style={styles.metaLabel}>ENGINE</Text>
-                <Text style={styles.metaValue}>HOQRUX CORE // 1.0</Text>
+                <Text style={styles.metaLabel}>App</Text>
+                <Text style={styles.metaValue}>limon</Text>
               </View>
               <View style={styles.metaRow}>
-                <Text style={styles.metaLabel}>PERSISTENCE</Text>
+                <Text style={styles.metaLabel}>Storage</Text>
                 <Text style={styles.metaValue}>
-                  {isAuthenticated ? 'CLOUD SYNC // SECURE CACHE' : 'LOCAL-FIRST ENCRYPTION'}
+                  {isAuthenticated ? 'Cloud sync' : 'Local device'}
                 </Text>
               </View>
             </View>
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderLight,
-    borderRadius: 2,
+    borderRadius: 8,
     padding: 18,
   },
   header: {
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 2,
+    borderRadius: 8,
     padding: 14,
     marginBottom: 12,
   },
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   tmdbBadgeText: {
     fontFamily: typography.fontBold,
@@ -307,10 +307,10 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   dangerZoneCard: {
-    backgroundColor: 'rgba(229, 9, 20, 0.05)',
+    backgroundColor: colors.accentSubtle,
     borderWidth: 1,
-    borderColor: 'rgba(229, 9, 20, 0.35)',
-    borderRadius: 2,
+    borderColor: colors.accentBorder,
+    borderRadius: 8,
     padding: 14,
     marginBottom: 4,
   },
@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.accent,
     paddingVertical: 8,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   deleteAccountBtnText: {
     fontFamily: typography.fontBold,

@@ -60,83 +60,50 @@ export const EpisodeItem: React.FC<EpisodeItemProps> = memo(({ episode, mediaIte
   const thumbUri = episode.stillPath || mediaItem.backdropPath || mediaItem.posterPath;
 
   return (
-    <View style={[styles.container, isWatched && styles.containerWatched]}>
-      {/* Episode Thumbnail */}
+    <View style={styles.container}>
+      {/* Episode Details (Tap to expand synopsis, Long press for batch log) */}
       <TouchableOpacity
-        activeOpacity={0.8}
-        onPress={() => setExpanded(!expanded)}
-        style={styles.thumbnailWrapper}
-      >
-        {thumbUri && !hideSpoilers ? (
-          <Image
-            source={{ uri: thumbUri }}
-            style={styles.thumbnailImage}
-            contentFit="cover"
-            transition={150}
-            cachePolicy="memory-disk"
-          />
-        ) : (
-          <View style={styles.thumbnailPlaceholder}>
-            <Ionicons
-              name={hideSpoilers ? 'eye-off-outline' : 'film-outline'}
-              size={14}
-              color={colors.textMuted}
-            />
-          </View>
-        )}
-        {isWatched && (
-          <View style={styles.thumbnailWatchedOverlay}>
-            <View style={styles.thumbnailWatchedBadge}>
-              <Ionicons name="checkmark-sharp" size={10} color="#FFFFFF" />
-            </View>
-          </View>
-        )}
-      </TouchableOpacity>
-
-      {/* Episode Details (Tap to expand, Long press for batch log up to here) */}
-      <TouchableOpacity
-        activeOpacity={0.8}
+        activeOpacity={0.75}
         onPress={() => setExpanded(!expanded)}
         onLongPress={handleLongPress}
         delayLongPress={450}
         style={styles.content}
       >
-        <View style={styles.headerRow}>
+        <View style={styles.topLine}>
           <Text style={[styles.episodeIndex, isWatched && styles.episodeIndexWatched]}>
-            E{epNumStr}
+            {epNumStr}
           </Text>
-          <Text style={styles.slash}>/</Text>
-          <Text style={styles.runtime}>{episode.runtime || 45}M</Text>
-          {episode.airDate ? (
-            <>
-              <Text style={styles.slash}>/</Text>
-              <Text style={styles.airDate}>{episode.airDate}</Text>
-            </>
-          ) : null}
+          <View style={styles.titleBlock}>
+            <Text
+              style={[styles.title, isWatched && styles.titleWatched]}
+              numberOfLines={expanded ? undefined : 1}
+            >
+              {hideSpoilers ? `Episode ${epNumStr}` : episode.title}
+            </Text>
+            <Text style={styles.metaText}>
+              {episode.runtime || 45}m
+              {episode.airDate ? ` · ${episode.airDate}` : ''}
+            </Text>
+          </View>
         </View>
 
-        <Text
-          style={[styles.title, isWatched && styles.titleWatched]}
-          numberOfLines={expanded ? undefined : 1}
-        >
-          {hideSpoilers ? `Episode ${epNumStr}` : episode.title}
-        </Text>
-
-        {hideSpoilers ? (
-          <Text style={styles.overview} numberOfLines={1}>
-            Spoiler-free mode · Tap to reveal
-          </Text>
-        ) : episode.overview ? (
-          <Text
-            style={styles.overview}
-            numberOfLines={expanded ? undefined : 2}
-          >
-            {episode.overview}
-          </Text>
-        ) : null}
-
         {expanded && (
-          <View style={styles.expandedFooter}>
+          <View style={styles.expandedBody}>
+            {thumbUri && !hideSpoilers && (
+              <Image
+                source={{ uri: thumbUri }}
+                style={styles.expandedThumb}
+                contentFit="cover"
+                transition={150}
+                cachePolicy="memory-disk"
+              />
+            )}
+            {hideSpoilers ? (
+              <Text style={styles.overview}>Spoiler-free mode enabled</Text>
+            ) : episode.overview ? (
+              <Text style={styles.overview}>{episode.overview}</Text>
+            ) : null}
+
             <TouchableOpacity
               style={styles.batchLogBtn}
               onPress={() => {
@@ -145,7 +112,7 @@ export const EpisodeItem: React.FC<EpisodeItemProps> = memo(({ episode, mediaIte
               }}
               activeOpacity={0.8}
             >
-              <Ionicons name="play-forward-outline" size={12} color={colors.accent} />
+              <Ionicons name="play-forward-outline" size={12} color={colors.accentSoft} />
               <Text style={styles.batchLogBtnText}>
                 Mark watched up to E{epNumStr}
               </Text>
@@ -163,8 +130,8 @@ export const EpisodeItem: React.FC<EpisodeItemProps> = memo(({ episode, mediaIte
       >
         <Ionicons
           name="checkmark"
-          size={14}
-          color={isWatched ? '#FFFFFF' : colors.textMuted}
+          size={13}
+          color={isWatched ? colors.textPrimary : colors.textMuted}
         />
       </TouchableOpacity>
     </View>
@@ -177,116 +144,49 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
     paddingVertical: 12,
-    paddingHorizontal: 12,
-    borderRadius: 3,
-    marginBottom: 6,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  containerWatched: {
-    backgroundColor: '#0C0C10',
-    borderColor: colors.borderLight,
-    borderLeftWidth: 3,
-    borderLeftColor: colors.accent,
-  },
-  thumbnailWrapper: {
-    width: 82,
-    height: 48,
-    borderRadius: 2,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceElevated,
-    marginRight: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-    position: 'relative',
-  },
-  thumbnailImage: {
-    width: '100%',
-    height: '100%',
-  },
-  thumbnailPlaceholder: {
-    width: '100%',
-    height: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.surfaceElevated,
-  },
-  thumbnailWatchedOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(5, 5, 7, 0.45)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  thumbnailWatchedBadge: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: colors.accent,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 2,
-    borderWidth: 1.5,
-    borderColor: colors.borderLight,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.surfaceElevated,
-  },
-  checkboxInnerHollow: {
-    width: 6,
-    height: 6,
-    borderRadius: 1,
-    backgroundColor: 'transparent',
-  },
-  checkboxWatched: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
+    paddingHorizontal: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderHairline,
   },
   content: {
     flex: 1,
-    paddingRight: 8,
+    paddingRight: 10,
   },
-  headerRow: {
+  topLine: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 3,
+    gap: 12,
+  },
+  titleBlock: {
+    flex: 1,
   },
   episodeIndex: {
-    color: colors.accent,
-    fontSize: 10,
-    fontWeight: '800',
-    fontFamily: typography.fontBold,
-    letterSpacing: Platform.OS === 'ios' ? 0.8 : 0,
+    color: colors.accentSoft,
+    fontSize: 15,
+    fontFamily: typography.fontBrand,
+    width: 26,
     includeFontPadding: false,
   },
   episodeIndexWatched: {
-    color: colors.textSecondary,
-  },
-  slash: {
     color: colors.textMuted,
-    marginHorizontal: 4,
-    fontSize: 9,
   },
-  runtime: {
-    color: colors.textSecondary,
-    fontSize: 10,
-    fontFamily: typography.fontMedium,
-  },
-  airDate: {
+  metaText: {
     color: colors.textMuted,
-    fontSize: 10,
+    fontSize: 11,
     fontFamily: typography.fontBody,
+    marginTop: 2,
+  },
+  expandedBody: {
+    marginTop: 10,
+    paddingLeft: 36,
+  },
+  expandedThumb: {
+    width: '100%',
+    height: 140,
+    borderRadius: 4,
+    backgroundColor: colors.surfaceElevated,
+    marginBottom: 8,
   },
   title: {
     color: colors.textPrimary,
@@ -318,15 +218,15 @@ const styles = StyleSheet.create({
     marginLeft: 10,
   },
   checkCircleDone: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
+    backgroundColor: colors.accentMuted,
+    borderColor: colors.accentSoft,
   },
   actionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 9,
     paddingVertical: 5,
-    borderRadius: 2,
+    borderRadius: 8,
     borderWidth: 1,
   },
   actionBtnLog: {
@@ -349,7 +249,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   actionTextDone: {
-    color: '#FFFFFF',
+    color: colors.textPrimary,
   },
   expandedFooter: {
     marginTop: 8,
@@ -361,16 +261,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(235, 0, 41, 0.08)',
+    backgroundColor: colors.accentSoftBg,
     borderWidth: 1,
-    borderColor: 'rgba(235, 0, 41, 0.3)',
-    borderRadius: 2,
+    borderColor: colors.accentSoftBorder,
+    borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 5,
     gap: 5,
   },
   batchLogBtnText: {
-    color: colors.accent,
+    color: colors.accentSoft,
     fontSize: 9,
     fontWeight: '800',
     fontFamily: typography.fontBold,

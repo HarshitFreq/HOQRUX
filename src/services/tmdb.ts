@@ -316,6 +316,7 @@ export const tmdbService = {
     const isOriginFocused = code === 'IN' || code === 'KR' || code === 'JP';
     const originParam = isOriginFocused ? `&with_origin_country=${code}` : '';
     const animeParam = category === 'anime' ? '&with_genres=16&with_original_language=ja' : '';
+    const today = new Date().toISOString().split('T')[0];
 
     try {
       const wantMovies = category === 'all' || category === 'movies' || category === 'anime';
@@ -324,14 +325,14 @@ export const tmdbService = {
       const [movieRes, tvRes] = await Promise.all([
         wantMovies
           ? fetchWithTimeout(
-              `${TMDB_API_BASE}/discover/movie?api_key=${apiKey}&sort_by=popularity.desc&watch_region=${code}&region=${code}${originParam}${animeParam}&vote_count.gte=20&page=1`
+              `${TMDB_API_BASE}/discover/movie?api_key=${apiKey}&sort_by=popularity.desc&watch_region=${code}&region=${code}${originParam}${animeParam}&primary_release_date.lte=${today}&vote_count.gte=20&page=1`
             )
               .then((r) => (r.ok ? r.json() : { results: [] }))
               .catch(() => ({ results: [] }))
           : Promise.resolve({ results: [] }),
         wantTv
           ? fetchWithTimeout(
-              `${TMDB_API_BASE}/discover/tv?api_key=${apiKey}&sort_by=popularity.desc&watch_region=${code}${originParam}${animeParam}&vote_count.gte=15&page=1`
+              `${TMDB_API_BASE}/discover/tv?api_key=${apiKey}&sort_by=popularity.desc&watch_region=${code}${originParam}${animeParam}&first_air_date.lte=${today}&vote_count.gte=15&page=1`
             )
               .then((r) => (r.ok ? r.json() : { results: [] }))
               .catch(() => ({ results: [] }))

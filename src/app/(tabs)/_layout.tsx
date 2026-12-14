@@ -16,8 +16,8 @@ function createTabLabel(label: string) {
           fontFamily: typography.fontBold,
           fontSize: 10,
           lineHeight: 13,
-          color: focused ? '#FFFFFF' : '#9E9EAA',
-          letterSpacing: 0.8,
+          color: focused ? colors.textPrimary : colors.textSecondary,
+          letterSpacing: 0.4,
           includeFontPadding: false,
           marginTop: 2,
           textAlign: 'center',
@@ -40,8 +40,8 @@ export default function TabLayout() {
   const isDesktop = isWeb && windowWidth >= 768;
   const webBottomPadding = isDesktop ? 6 : 'max(env(safe-area-inset-bottom, 0px), 16px)';
   const webBarHeight = isDesktop ? 60 : 'calc(52px + max(env(safe-area-inset-bottom, 0px), 16px))';
-  // Compact Swiss Brutalist tab bar: 56px content height + safe area bottom inset
-  const barHeight = 56 + bottomInset;
+  // Compact minimal icon-only tab bar: 50px content height + safe area bottom inset
+  const barHeight = 50 + bottomInset;
 
   return (
     <Tabs
@@ -53,16 +53,15 @@ export default function TabLayout() {
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: colors.void },
-        tabBarShowLabel: true,
-        tabBarLabelPosition: 'below-icon',
-        tabBarActiveTintColor: '#FFFFFF',
-        tabBarInactiveTintColor: '#9E9EAA',
+        tabBarShowLabel: false,
+        tabBarActiveTintColor: colors.textPrimary,
+        tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: {
-          backgroundColor: colors.void,
-          borderTopColor: colors.border,
+          backgroundColor: colors.surface,
+          borderTopColor: colors.borderHairline,
           borderTopWidth: 1,
           height: isWeb ? (webBarHeight as any) : barHeight,
-          paddingTop: 5,
+          paddingTop: 8,
           paddingBottom: isWeb ? (webBottomPadding as any) : bottomInset,
           elevation: 0,
           ...(isDesktop

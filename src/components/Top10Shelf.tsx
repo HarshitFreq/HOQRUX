@@ -21,6 +21,7 @@ import {
   Platform,
   Modal,
   ActivityIndicator,
+  LayoutAnimation,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -33,6 +34,19 @@ import { useTracking } from '../context/TrackingContext';
 import { useQuickActions } from '../context/QuickActionContext';
 import { storageService } from '../services/storage';
 import { tmdbService } from '../services/tmdb';
+import {
+  streamingPlatformService,
+  StreamingPlatformId,
+  StreamingPlatformRow,
+} from '../services/streamingPlatformService';
+
+const CHART_PLATFORMS: { id: 'all' | StreamingPlatformId; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'netflix', label: 'Netflix' },
+  { id: 'prime', label: 'Prime' },
+  { id: 'jiohotstar', label: 'JioHotstar' },
+  { id: 'crunchyroll', label: 'Crunchyroll' },
+];
 
 const TOP10_REGIONS: { code: string; label: string }[] = [
   { code: 'GLOBAL', label: 'Global' },
@@ -47,19 +61,25 @@ const TOP10_REGIONS: { code: string; label: string }[] = [
 interface Top10ShelfProps {
   items: MediaItem[];
   category?: 'all' | 'movies' | 'tv' | 'anime';
+  posterWidth?: number;
   onSelectTitle?: (item: MediaItem) => void;
 }
 
 export const Top10Shelf: React.FC<Top10ShelfProps> = memo(({
   items,
   category = 'all',
+  posterWidth = 116,
   onSelectTitle,
 }) => {
+  const posterHeight = Math.round(posterWidth * 1.5);
   const { cacheMediaItem } = useTracking();
   const { openQuickActions } = useQuickActions();
   const [selectedRegion, setSelectedRegion] = useState<string>('GLOBAL');
+  const [selectedPlatform, setSelectedPlatform] = useState<'all' | StreamingPlatformId>('all');
+  const [platformRows, setPlatformRows] = useState<StreamingPlatformRow[]>([]);
   const [regionalItems, setRegionalItems] = useState<MediaItem[] | null>(null);
   const [isLoadingRegion, setIsLoadingRegion] = useState(false);
+  const [isLoadingPlatform, setIsLoadingPlatform] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
 
   useEffect(() => {
@@ -92,6 +112,38 @@ export const Top10Shelf: React.FC<Top10ShelfProps> = memo(({
     };
   }, [selectedRegion, category]);
 
+  useEffect(() => {
+    let active = true;
+    if (selectedPlatform === 'all') {
+      setIsLoadingPlatform(false);
+      return;
+    }
+    const regionCode = selectedRegion === 'GLOBAL' ? 'IN' : selectedRegion;
+    setIsLoadingPlatform(true);
+    streamingPlatformService
+      .fetchPlatformRows({ region: regionCode })
+      .then((rows) => {
+        if (active) {
+          setPlatformRows(rows);
+          setIsLoadingPlatform(false);
+        }
+      })
+      .catch(() => {
+        if (active) setIsLoadingPlatform(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedPlatform, selectedRegion]);
+
+  const handleSelectPlatform = useCallback((id: 'all' | StreamingPlatformId) => {
+    Haptics.selectionAsync();
+    if (Platform.OS !== 'web') {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    }
+    setSelectedPlatform(id);
+  }, []);
+
   const handleSelectRegion = useCallback((code: string) => {
     Haptics.selectionAsync();
     setSelectedRegion(code);
@@ -99,9 +151,21 @@ export const Top10Shelf: React.FC<Top10ShelfProps> = memo(({
     storageService.setTop10Region(code);
   }, []);
 
-  const top10 = (selectedRegion !== 'GLOBAL' && regionalItems ? regionalItems : items).slice(0, 10);
+  const activePlatformItems =
+    selectedPlatform !== 'all'
+      ? platformRows.find((r) => r.id === selectedPlatform)?.items ?? null
+      : null;
+
+  const top10 = (
+    activePlatformItems && activePlatformItems.length > 0
+      ? activePlatformItems
+      : selectedRegion !== 'GLOBAL' && regionalItems
+      ? regionalItems
+      : items
+  ).slice(0, 10);
   const activeRegionLabel =
     TOP10_REGIONS.find((r) => r.code === selectedRegion)?.label || 'Global';
+  const isChartLoading = isLoadingRegion || isLoadingPlatform;
 
   const handlePress = useCallback(
     (item: MediaItem) => {
@@ -130,7 +194,7 @@ export const Top10Shelf: React.FC<Top10ShelfProps> = memo(({
             allowFontScaling={true}
             maxFontSizeMultiplier={1.25}
           >
-            Top 10 Today
+            Top 10 Charts
           </Text>
           <TouchableOpacity
             style={[styles.badgePill, selectedRegion !== 'GLOBAL' && styles.badgePillActive]}
@@ -149,18 +213,33 @@ export const Top10Shelf: React.FC<Top10ShelfProps> = memo(({
             </Text>
           </TouchableOpacity>
         </View>
-        {isLoadingRegion ? (
+        {isChartLoading ? (
           <ActivityIndicator size="small" color={colors.accent} />
-        ) : (
-          <Text
-            style={styles.countText}
-            allowFontScaling={true}
-            maxFontSizeMultiplier={1.2}
-          >
-            10
-          </Text>
-        )}
+        ) : null}
       </View>
+
+      {/* Inline Streaming Platform Chart Filter */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.platformChipsRow}
+      >
+        {CHART_PLATFORMS.map((p) => {
+          const isActive = selectedPlatform === p.id;
+          return (
+            <TouchableOpacity
+              key={p.id}
+              style={[styles.platformChip, isActive && styles.platformChipActive]}
+              onPress={() => handleSelectPlatform(p.id)}
+              activeOpacity={0.75}
+            >
+              <Text style={[styles.platformChipText, isActive && styles.platformChipTextActive]}>
+                {p.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
 
       <ScrollView
         horizontal
@@ -190,9 +269,9 @@ export const Top10Shelf: React.FC<Top10ShelfProps> = memo(({
               onPress={() => handlePress(item)}
               onLongPress={() => openQuickActions(item)}
               delayLongPress={320}
-              style={styles.cardContainer}
+              style={[styles.cardContainer, { width: posterWidth }]}
             >
-              <View style={styles.posterWrapper}>
+              <View style={[styles.posterWrapper, { width: posterWidth, height: posterHeight }]}>
                 {/* Poster Image */}
                 {posterUri ? (
                   <Image
@@ -337,15 +416,15 @@ Top10Shelf.displayName = 'Top10Shelf';
 
 const styles = StyleSheet.create({
   sectionContainer: {
-    marginBottom: 26,
+    marginBottom: 22,
   },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 12,
     paddingHorizontal: 16,
-    paddingBottom: 6,
+    paddingBottom: 7,
     borderBottomWidth: 1,
     borderBottomColor: colors.borderHairline,
   },
@@ -355,7 +434,8 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontFamily: typography.fontBold,
-    fontSize: 13,
+    fontSize: 15.5,
+    letterSpacing: -0.1,
     color: colors.textPrimary,
     includeFontPadding: false,
   },
@@ -365,12 +445,38 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingHorizontal: 7,
     paddingVertical: 2.5,
-    borderRadius: 3,
+    borderRadius: 8,
     marginLeft: 8,
   },
   badgePillActive: {
     borderColor: colors.accentBorder,
-    backgroundColor: 'rgba(255, 42, 42, 0.1)',
+    backgroundColor: colors.accentSubtle,
+  },
+  platformChipsRow: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    gap: 6,
+  },
+  platformChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  platformChipActive: {
+    borderColor: colors.accentBorder,
+    backgroundColor: colors.accentSubtle,
+  },
+  platformChipText: {
+    fontFamily: typography.fontBold,
+    fontSize: 10.5,
+    color: colors.textSecondary,
+    includeFontPadding: false,
+  },
+  platformChipTextActive: {
+    color: colors.textPrimary,
   },
   badgeText: {
     fontFamily: typography.fontBold,
@@ -381,23 +487,17 @@ const styles = StyleSheet.create({
   badgeTextActive: {
     color: colors.accent,
   },
-  countText: {
-    fontFamily: typography.fontMedium,
-    fontSize: 10,
-    color: colors.textMuted,
-  },
   shelfScrollContent: {
-    paddingLeft: 22,
-    paddingRight: 16,
+    paddingHorizontal: 16,
   },
   cardContainer: {
-    width: 135,
-    marginRight: 16,
+    width: 116,
+    marginRight: 14,
   },
   posterWrapper: {
-    width: 125,
-    height: 187,
-    borderRadius: 3,
+    width: 116,
+    height: 174,
+    borderRadius: 4,
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.border,
@@ -407,7 +507,7 @@ const styles = StyleSheet.create({
   posterImage: {
     width: '100%',
     height: '100%',
-    borderRadius: 3,
+    borderRadius: 4,
   },
   posterPlaceholder: {
     width: '100%',
@@ -430,7 +530,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderHairline,
     paddingHorizontal: 5,
     paddingVertical: 1.5,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   ratingText: {
     fontFamily: typography.fontBold,
@@ -439,8 +539,8 @@ const styles = StyleSheet.create({
   },
   rankNumberContainer: {
     position: 'absolute',
-    bottom: -10,
-    left: -10,
+    bottom: -8,
+    left: -6,
     width: 54,
     height: 54,
     justifyContent: 'flex-end',
@@ -464,7 +564,7 @@ const styles = StyleSheet.create({
     color: colors.accent,
   },
   metaContainer: {
-    marginTop: 12,
+    marginTop: 8,
     paddingLeft: 2,
   },
   titleText: {
@@ -522,14 +622,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     paddingHorizontal: 12,
-    borderRadius: 3,
+    borderRadius: 8,
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.border,
   },
   regionRowActive: {
     borderColor: colors.accentBorder,
-    backgroundColor: 'rgba(255, 42, 42, 0.08)',
+    backgroundColor: colors.accentSubtle,
   },
   regionLabel: {
     fontFamily: typography.fontMedium,

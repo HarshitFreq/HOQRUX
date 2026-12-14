@@ -1,54 +1,78 @@
-/**
- * HomeDiscovery Component (Stremio-Inspired Streaming Platform Feed)
- * 
- * Implements:
- * 1. Auto-Rotating Hero Carousel (Top 5 trending, smooth fade, left-aligned TitleLogo,
- *    genre tags in secondary surface, rating badge, '+ Watchlist' button).
- * 2. Varied Row Layouts:
- *    - Up Next / Continue Watching (16:9 landscape w500 backdrops, progress bar in colors.accent)
- *    - Top 10 Today (posters with large stylized rank numbers 1–10 overlapping bottom-left)
- *    - Standard Discovery Rows (crisp w342 vertical posters with theme borders)
- * 3. Animated Shimmer Skeleton Loaders (zero layout shift, zero lag).
- * 4. Solid Category Tab Filtering (All, Movies, TV Series, Anime).
- * 5. Strictly uses existing theme tokens and zero glassmorphism.
- */
-
 import React, { useEffect, useState, useCallback, memo } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  FlatList,
+  TouchableOpacity,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
+import { Image } from 'expo-image';
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as Haptics from '../utils/haptics';
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { MediaItem } from '../services/types';
-import { PosterCard } from './PosterCard';
 import { Top10Shelf } from './Top10Shelf';
 import { DiscoveryShelvesSkeleton } from './HomeSkeletons';
 import { HomeCategory } from './CategoryTabs';
-import { StreamingPlatformFeed } from './StreamingPlatformFeed';
+import { optimizeTmdbImageUrl } from '../utils/imageUrl';
 import {
   fetchHomeDiscovery,
   getCachedDiscovery,
   HomeDiscoveryData,
 } from '../services/api/tmdbDiscovery';
 
+function selectDailyPick(candidates: MediaItem[], excludeId?: string): MediaItem | undefined {
+  if (!candidates.length) return undefined;
+  const seen = new Set<string>();
+  const unique = candidates.filter((item) => {
+    if (!item?.id || seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
+
+  const withoutLead = excludeId ? unique.filter((item) => item.id !== excludeId) : unique;
+  const poolSource = withoutLead.length > 0 ? withoutLead : unique;
+
+  // Prefer critically acclaimed titles with a backdrop image
+  const acclaimed = poolSource.filter(
+    (item) => (item.tmdbRating || 0) >= 7.4 && Boolean(item.backdropPath || item.posterPath)
+  );
+  const rated =
+    acclaimed.length > 0
+      ? acclaimed
+      : [...poolSource].sort((a, b) => (b.tmdbRating || 0) - (a.tmdbRating || 0)).slice(0, 6);
+
+  const daySeed = Math.floor(Date.now() / 86_400_000);
+  return rated[daySeed % rated.length] || poolSource[0];
+}
+
 interface HomeDiscoveryProps {
   region?: string;
   category?: HomeCategory;
   onItemPress?: (item: MediaItem) => void;
+  children?: React.ReactNode;
+  afterTop10?: React.ReactNode;
 }
 
 export const HomeDiscovery: React.FC<HomeDiscoveryProps> = memo(({
   region = 'IN',
   category = 'all',
   onItemPress,
+  children,
+  afterTop10,
 }) => {
-  // Synchronous cache hydration: if already cached within 15 mins, initialize immediately
+  const { width: windowWidth } = useWindowDimensions();
+  const isDesktop = Platform.OS === 'web' && windowWidth >= 768;
+  const numColumns = isDesktop ? (windowWidth >= 1100 ? 6 : 4) : 3;
+  const gridGap = 10;
+  const effectiveWidth = isDesktop ? Math.min(windowWidth, 1280) : windowWidth;
+  const cardWidth = Math.floor(
+    (effectiveWidth - 32 - gridGap * (numColumns - 1)) / numColumns
+  );
+
   const [data, setData] = useState<HomeDiscoveryData | null>(() => getCachedDiscovery(region));
   const [isLoading, setIsLoading] = useState<boolean>(!data);
 
@@ -88,9 +112,14 @@ export const HomeDiscovery: React.FC<HomeDiscoveryProps> = memo(({
     [onItemPress]
   );
 
-  // Animated shimmer skeleton placeholders matching discovery shelves
   if (isLoading && !data) {
-    return <DiscoveryShelvesSkeleton />;
+    return (
+      <View style={styles.container}>
+        {children}
+        <DiscoveryShelvesSkeleton />
+        {afterTop10}
+      </View>
+    );
   }
 
   if (!data) return null;
@@ -113,200 +142,123 @@ export const HomeDiscovery: React.FC<HomeDiscoveryProps> = memo(({
       ? trendingAnime.slice(0, 10)
       : top10Today;
 
+  const leadTop10Id = activeTop10Items[0]?.id;
+  const featuredPick =
+    category === 'movies'
+      ? selectDailyPick([...popularMovies, ...upcomingReleases], leadTop10Id)
+      : category === 'tv'
+      ? selectDailyPick(
+          [...topRatedSeries, ...trendingToday.filter((m) => m.type === 'tv')],
+          leadTop10Id
+        )
+      : category === 'anime'
+      ? selectDailyPick(trendingAnime, leadTop10Id)
+      : selectDailyPick(
+          [...topRatedSeries.slice(0, 8), ...popularMovies.slice(0, 8), ...trendingToday],
+          leadTop10Id
+        );
+
+  const pickBackdrop = optimizeTmdbImageUrl(
+    featuredPick?.backdropPath || featuredPick?.posterPath,
+    'w500'
+  );
+
   return (
     <View style={styles.container}>
-      {/* 1. Top 10 Today Row with Overlapping Rank Numbers (1–10) */}
+      {/* 1. Personal Shelf Slot (Release Radar, Continue Watching) */}
+      {children}
+
+      {/* 2. Unified Top 10 Charts (Global / Regional + Streaming Platforms) */}
       <Top10Shelf
         items={activeTop10Items}
         category={category}
+        posterWidth={cardWidth}
         onSelectTitle={handleSelectTitle}
       />
 
-      {/* 2. Streaming Platform Rows & Subscription Switcher */}
-      {category === 'all' && (
-        <StreamingPlatformFeed
-          region={region}
-          onItemPress={handleSelectTitle}
-        />
+      {/* 3. Compact Today's Pick Card (below Top 10 Charts) */}
+      {featuredPick && (
+        <TouchableOpacity
+          style={styles.featuredCard}
+          activeOpacity={0.85}
+          onPress={() => handleSelectTitle(featuredPick)}
+        >
+          <Image
+            source={{ uri: pickBackdrop }}
+            style={styles.featuredThumb}
+            contentFit="cover"
+            transition={150}
+            cachePolicy="memory-disk"
+          />
+          <View style={styles.featuredInfo}>
+            <Text style={styles.featuredKicker}>TODAY&apos;S PICK</Text>
+            <Text style={styles.featuredTitle} numberOfLines={1}>
+              {featuredPick.title}
+            </Text>
+            <Text style={styles.featuredMeta} numberOfLines={1}>
+              {featuredPick.releaseYear}
+              {featuredPick.genres?.[0] ? ` · ${featuredPick.genres[0]}` : ''}
+              {featuredPick.tmdbRating ? ` · ★ ${featuredPick.tmdbRating.toFixed(1)}` : ''}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
+        </TouchableOpacity>
       )}
 
-      {/* 4. Varied Discovery Rows (Filterable by Category) */}
-      {(category === 'all' || category === 'movies') && (
-        <DiscoveryRow
-          title="Popular Movies"
-          badge="Cinema"
-          items={popularMovies}
-          onSelect={handleSelectTitle}
-        />
-      )}
-
-      {(category === 'all' || category === 'tv') && (
-        <DiscoveryRow
-          title="Top Rated Series"
-          badge="Critics"
-          items={topRatedSeries}
-          onSelect={handleSelectTitle}
-        />
-      )}
-
-      {(category === 'all' || category === 'movies') && (
-        <DiscoveryRow
-          title="Upcoming Releases"
-          badge="Theatrical"
-          items={upcomingReleases}
-          onSelect={handleSelectTitle}
-        />
-      )}
-
-      {(category === 'all' || category === 'anime') && (
-        <DiscoveryRow
-          title="Trending Anime"
-          badge="AniList"
-          items={trendingAnime}
-          onSelect={handleSelectTitle}
-        />
-      )}
-
-      {category === 'all' && (
-        <DiscoveryRow
-          title="More Trending"
-          badge="Global"
-          items={trendingToday.slice(10)}
-          onSelect={handleSelectTitle}
-        />
-      )}
+      {/* 3b. Personal Shelf Slot Below Top 10 (More like...) */}
+      {afterTop10}
     </View>
   );
 });
 
 HomeDiscovery.displayName = 'HomeDiscovery';
 
-interface DiscoveryRowProps {
-  title: string;
-  badge?: string;
-  items: MediaItem[];
-  onSelect: (item: MediaItem) => void;
-}
-
-const DiscoveryRow: React.FC<DiscoveryRowProps> = memo(({
-  title,
-  badge,
-  items,
-}) => {
-  if (!items || items.length === 0) return null;
-
-  return (
-    <View style={styles.rowSection}>
-      {/* Swiss Section Header */}
-      <View style={styles.rowHeader}>
-        <View style={styles.rowTitleGroup}>
-          <Text
-            style={styles.rowTitle}
-            allowFontScaling={true}
-            maxFontSizeMultiplier={1.25}
-          >
-            {title}
-          </Text>
-          {badge && (
-            <View style={styles.badgePill}>
-              <Text
-                style={styles.badgeText}
-                allowFontScaling={true}
-                maxFontSizeMultiplier={1.2}
-              >
-                {badge}
-              </Text>
-            </View>
-          )}
-        </View>
-        <Text
-          style={styles.rowCountText}
-          allowFontScaling={true}
-          maxFontSizeMultiplier={1.2}
-        >
-          {items.length}
-        </Text>
-      </View>
-
-      {/* Horizontal Scroll Shelf with Windowing Virtualization */}
-      <FlatList
-        data={items}
-        keyExtractor={(item) => item.id}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.horizontalScrollContent}
-        initialNumToRender={4}
-        maxToRenderPerBatch={4}
-        windowSize={3}
-        removeClippedSubviews={Platform.OS === 'android'}
-        getItemLayout={(_, index) => ({ length: 126, offset: 126 * index, index })}
-        renderItem={({ item }) => (
-          <PosterCard
-            item={item}
-            width={116}
-            showProgress={false}
-            style={styles.cardItem}
-          />
-        )}
-      />
-    </View>
-  );
-});
-
-DiscoveryRow.displayName = 'DiscoveryRow';
-
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.void,
+    flex: 1,
+    paddingTop: 10,
   },
-  rowSection: {
-    marginBottom: 26,
-  },
-  rowHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-    paddingHorizontal: 16,
-    paddingBottom: 6,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderHairline,
-  },
-  rowTitleGroup: {
+  featuredCard: {
     flexDirection: 'row',
     alignItems: 'center',
+    marginHorizontal: 16,
+    marginBottom: 22,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    gap: 10,
   },
-  rowTitle: {
+  featuredThumb: {
+    width: 64,
+    height: 40,
+    borderRadius: 4,
+    backgroundColor: colors.surfaceElevated,
+  },
+  featuredInfo: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  featuredKicker: {
     fontFamily: typography.fontBold,
-    fontSize: 13,
+    fontSize: 8.5,
+    color: colors.accent,
+    letterSpacing: 1.0,
+    marginBottom: 1,
+    includeFontPadding: false,
+  },
+  featuredTitle: {
+    fontFamily: typography.fontBold,
+    fontSize: 13.5,
     color: colors.textPrimary,
     includeFontPadding: false,
   },
-  badgePill: {
-    backgroundColor: colors.surfaceHighlight,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: 2,
-    marginLeft: 8,
-  },
-  badgeText: {
-    fontFamily: typography.fontBold,
-    fontSize: 8,
-    color: colors.textMuted,
-    letterSpacing: Platform.OS === 'ios' ? 1 : 0,
-    includeFontPadding: false,
-  },
-  rowCountText: {
-    fontFamily: typography.fontMedium,
-    fontSize: 10,
-    color: colors.textMuted,
-  },
-  horizontalScrollContent: {
-    paddingHorizontal: 16,
-  },
-  cardItem: {
-    marginRight: 10,
+  featuredMeta: {
+    fontFamily: typography.fontBody,
+    fontSize: 10.5,
+    color: colors.textSecondary,
+    marginTop: 1,
   },
 });

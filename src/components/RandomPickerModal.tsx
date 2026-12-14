@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderLight,
-    borderRadius: 2,
+    borderRadius: 8,
     padding: 18,
   },
   header: {
@@ -539,7 +539,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 2,
+    borderRadius: 8,
     marginBottom: 10,
     overflow: 'hidden',
   },
@@ -551,7 +551,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   scopeBtnActive: {
-    backgroundColor: 'rgba(255, 42, 42, 0.12)',
+    backgroundColor: colors.accentSubtle,
     borderBottomWidth: 2,
     borderBottomColor: colors.accent,
   },
@@ -580,11 +580,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   formatChipActive: {
     borderColor: colors.accent,
-    backgroundColor: 'rgba(255, 42, 42, 0.12)',
+    backgroundColor: colors.accentSubtle,
   },
   formatChipText: {
     fontFamily: typography.fontBold,
@@ -601,7 +601,7 @@ const styles = StyleSheet.create({
   recommendationBox: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 2,
+    borderRadius: 8,
     overflow: 'hidden',
     backgroundColor: '#07070A',
     marginBottom: 16,
@@ -628,7 +628,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(245, 166, 35, 0.4)',
     paddingHorizontal: 7,
     paddingVertical: 3,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   ratingText: {
     fontFamily: typography.fontBold,
@@ -642,7 +642,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingHorizontal: 7,
     paddingVertical: 3,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   metaBadgeText: {
     fontFamily: typography.fontBold,
@@ -672,7 +672,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.08)',
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   genreChipText: {
     fontFamily: typography.fontBold,
@@ -720,7 +720,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#07070A',
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 2,
+    borderRadius: 8,
     marginBottom: 16,
   },
   rollingText: {
@@ -739,7 +739,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#07070A',
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 2,
+    borderRadius: 8,
     marginBottom: 16,
   },
   emptyTitle: {
@@ -772,7 +772,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.borderLight,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   rollAgainText: {
     fontFamily: typography.fontBold,
@@ -787,7 +787,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 10,
     backgroundColor: colors.accent,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   viewTitleText: {
     fontFamily: typography.fontBlack,

@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useState, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ViewStyle, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ViewStyle, Platform, Animated } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { MediaItem } from '../services/types';
@@ -14,6 +14,7 @@ interface PosterCardProps {
   width?: number;
   showProgress?: boolean;
   showBadges?: boolean;
+  showTitle?: boolean;
   style?: ViewStyle;
   onPress?: (item: MediaItem) => void;
 }
@@ -23,6 +24,7 @@ export const PosterCard: React.FC<PosterCardProps> = memo(({
   width = 120,
   showProgress = true,
   showBadges = false,
+  showTitle = false,
   style,
   onPress,
 }) => {
@@ -62,14 +64,37 @@ export const PosterCard: React.FC<PosterCardProps> = memo(({
 
   const hasPoster = Boolean(optimizedPosterUri) && !imageError;
 
+  const [scaleAnim] = useState(() => new Animated.Value(1));
+
+  const handlePressIn = useCallback(() => {
+    Animated.spring(scaleAnim, {
+      toValue: 0.96,
+      useNativeDriver: true,
+      speed: 36,
+      bounciness: 4,
+    }).start();
+  }, [scaleAnim]);
+
+  const handlePressOut = useCallback(() => {
+    Animated.spring(scaleAnim, {
+      toValue: 1,
+      useNativeDriver: true,
+      speed: 28,
+      bounciness: 6,
+    }).start();
+  }, [scaleAnim]);
+
   return (
-    <TouchableOpacity
-      activeOpacity={0.8}
-      onPress={handlePress}
-      onLongPress={() => openQuickActions(item)}
-      delayLongPress={320}
-      style={[styles.container, { width }, style]}
-    >
+    <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
+      <TouchableOpacity
+        activeOpacity={0.9}
+        onPress={handlePress}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        onLongPress={() => openQuickActions(item)}
+        delayLongPress={320}
+        style={[styles.container, { width }, style]}
+      >
       <View style={[styles.imageContainer, { width, height }]}>
         {hasPoster ? (
           <Image
@@ -137,40 +162,43 @@ export const PosterCard: React.FC<PosterCardProps> = memo(({
         )}
       </View>
 
-      <View style={styles.info}>
-        <Text
-          style={styles.title}
-          numberOfLines={1}
-          allowFontScaling={true}
-          maxFontSizeMultiplier={1.25}
-        >
-          {item.title}
-        </Text>
-        <View style={styles.metaRow}>
+      {showTitle && (
+        <View style={styles.info}>
           <Text
-            style={styles.year}
+            style={styles.title}
+            numberOfLines={1}
             allowFontScaling={true}
-            maxFontSizeMultiplier={1.2}
+            maxFontSizeMultiplier={1.25}
           >
-            {item.releaseYear}
+            {item.title}
           </Text>
-          <Text style={styles.slash}>/</Text>
-          <Text
-            style={styles.type}
-            allowFontScaling={true}
-            maxFontSizeMultiplier={1.2}
-          >
-            {isConcertFilm(item)
-              ? 'CONCERT'
-              : item.type === 'tv'
-              ? 'SERIES'
-              : item.type === 'anime'
-              ? 'ANIME'
-              : 'FILM'}
-          </Text>
+          <View style={styles.metaRow}>
+            <Text
+              style={styles.year}
+              allowFontScaling={true}
+              maxFontSizeMultiplier={1.2}
+            >
+              {item.releaseYear}
+            </Text>
+            <Text style={styles.slash}>/</Text>
+            <Text
+              style={styles.type}
+              allowFontScaling={true}
+              maxFontSizeMultiplier={1.2}
+            >
+              {isConcertFilm(item)
+                ? 'CONCERT'
+                : item.type === 'tv'
+                ? 'SERIES'
+                : item.type === 'anime'
+                ? 'ANIME'
+                : 'FILM'}
+            </Text>
+          </View>
         </View>
-      </View>
+      )}
     </TouchableOpacity>
+    </Animated.View>
   );
 });
 
@@ -182,7 +210,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   imageContainer: {
-    borderRadius: 3,
+    borderRadius: 4,
     overflow: 'hidden',
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
@@ -205,7 +233,7 @@ const styles = StyleSheet.create({
   placeholderBadge: {
     width: 44,
     height: 44,
-    borderRadius: 2,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.borderLight,
     justifyContent: 'center',
@@ -232,7 +260,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(5, 5, 7, 0.88)',
     paddingHorizontal: 5,
     paddingVertical: 2,
-    borderRadius: 2,
+    borderRadius: 4,
     borderWidth: 0.5,
     borderColor: 'rgba(255, 255, 255, 0.15)',
   },
@@ -248,10 +276,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     paddingHorizontal: 5,
     paddingVertical: 2,
-    borderRadius: 2,
+    borderRadius: 4,
   },
   completedText: {
-    color: '#FFFFFF',
+    color: colors.accentContrast,
     fontSize: 8,
     fontWeight: '900',
     fontFamily: typography.fontBlack,

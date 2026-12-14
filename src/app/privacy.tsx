@@ -29,7 +29,7 @@ export default function PrivacyScreen() {
       >
         <View style={[styles.container, isDesktop && styles.containerDesktop]}>
           <View style={styles.topRow}>
-            <Text style={styles.brandLogo}>HOQRUX</Text>
+            <Text style={styles.brandLogo}>limon</Text>
             <TouchableOpacity
               onPress={() => {
                 if (router.canGoBack()) {
@@ -51,21 +51,21 @@ export default function PrivacyScreen() {
           <View style={styles.section}>
             <Text style={styles.heading}>1. Data We Store</Text>
             <Text style={styles.body}>
-              Hoqrux is local-first. Your watchlists, episode progress, star ratings, and personal notes are stored locally on your device. If you choose to create an account, your email address and tracking records are synced securely to Supabase so your data stays available across devices.
+              Limon is local-first. Your watchlists, episode progress, star ratings, and personal notes are stored locally on your device. If you choose to create an account, your email address and tracking records are synced securely to Supabase so your data stays available across devices.
             </Text>
           </View>
 
           <View style={styles.section}>
             <Text style={styles.heading}>2. No Ads or Trackers</Text>
             <Text style={styles.body}>
-              Hoqrux does not contain third-party advertisements, behavioral tracking SDKs, or analytics brokers. We never sell or share your personal viewing history.
+              Limon does not contain third-party advertisements, behavioral tracking SDKs, or analytics brokers. We never sell or share your personal viewing history.
             </Text>
           </View>
 
           <View style={styles.section}>
             <Text style={styles.heading}>3. Third-Party Metadata</Text>
             <Text style={styles.body}>
-              Movie and TV artwork, descriptions, and schedules are fetched from The Movie Database (TMDB) and AniList APIs. Hoqrux uses the TMDB API but is not endorsed or certified by TMDB.
+              Movie and TV artwork, descriptions, and schedules are fetched from The Movie Database (TMDB) and AniList APIs. Limon uses the TMDB API but is not endorsed or certified by TMDB.
             </Text>
           </View>
 
@@ -86,7 +86,7 @@ export default function PrivacyScreen() {
           <View style={styles.section}>
             <Text style={styles.heading}>6. Contact</Text>
             <Text style={styles.body}>
-              Hoqrux is published by Larryplanet Labs. Questions or deletion requests can be sent to larryplanetlabs@gmail.com.
+              Limon is published by Larryplanet Labs. Questions or deletion requests can be sent to larryplanetlabs@gmail.com.
             </Text>
           </View>
         </View>
@@ -124,17 +124,17 @@ const styles = StyleSheet.create({
     marginBottom: 28,
   },
   brandLogo: {
-    fontFamily: typography.fontBrand,
-    fontSize: 22,
-    color: colors.accent,
-    letterSpacing: Platform.OS === 'ios' ? 2 : 0,
+    fontFamily: typography.fontLogo,
+    fontSize: 34,
+    color: colors.brandAccent,
+    letterSpacing: 0.4,
   },
   backBtn: {
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 3,
+    borderRadius: 8,
     backgroundColor: colors.surface,
   },
   backBtnText: {

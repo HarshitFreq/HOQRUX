@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   accentDot: {
     width: 6,
     height: 6,
-    borderRadius: 3,
+    borderRadius: 8,
     backgroundColor: colors.textPrimary,
   },
   accentDotDestructive: {
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 3,
+    borderRadius: 8,
   },
   cancelText: {
     fontFamily: typography.fontBold,
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 3,
+    borderRadius: 8,
   },
   confirmBtnDefault: {
     backgroundColor: colors.accent,
@@ -202,6 +202,6 @@ const styles = StyleSheet.create({
   confirmText: {
     fontFamily: typography.fontBlack,
     fontSize: 12,
-    color: '#FFFFFF',
+    color: colors.accentContrast,
   },
 });

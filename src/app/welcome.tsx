@@ -61,7 +61,7 @@ export default function WelcomeScreen() {
         <View style={[styles.container, isDesktop && styles.containerDesktop]}>
           {/* Top Brand Marker */}
           <View style={styles.brandRow}>
-            <Text style={styles.brandLogo}>HOQRUX</Text>
+            <Text style={styles.brandLogo}>limon</Text>
             <View style={styles.brandBadge}>
               <Text style={styles.brandBadgeText}>MOVIES & TV</Text>
             </View>
@@ -74,7 +74,7 @@ export default function WelcomeScreen() {
 
           {/* Core App Description */}
           <Text style={styles.bodyParagraph}>
-            Hoqrux is a clean tracker and recommendation app for movies and TV series.
+            Limon is a clean tracker and recommendation app for movies and TV series.
           </Text>
 
           {/* Minimal 2-Point Summary */}
@@ -196,7 +196,7 @@ export default function WelcomeScreen() {
 
               {selectedPlatform === 'desktop' && (
                 <Text style={styles.instructionText}>
-                  In Chrome, Edge, or Brave, click the <Text style={styles.highlight}>Install button (⊕)</Text> in the address bar to add Hoqrux to your computer.
+                  In Chrome, Edge, or Brave, click the <Text style={styles.highlight}>Install button (⊕)</Text> in the address bar to add Limon to your computer.
                 </Text>
               )}
             </View>
@@ -205,7 +205,7 @@ export default function WelcomeScreen() {
           {/* Minimal Footer */}
           <View style={styles.footer}>
             <Text style={styles.footerText}>
-              HOQRUX • FREE • NO ADS • DATA FROM TMDB
+              LIMON • FREE • NO ADS • DATA FROM TMDB
             </Text>
             <TouchableOpacity
               onPress={() => {
@@ -259,10 +259,10 @@ const styles = StyleSheet.create({
     marginBottom: 28,
   },
   brandLogo: {
-    fontFamily: typography.fontBrand,
-    fontSize: 24,
-    color: colors.accent,
-    letterSpacing: Platform.OS === 'ios' ? 2 : 0,
+    fontFamily: typography.fontLogo,
+    fontSize: 38,
+    color: colors.brandAccent,
+    letterSpacing: 0.4,
     includeFontPadding: false,
   },
   brandBadge: {
@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderLight,
     paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   brandBadgeText: {
     fontFamily: typography.fontBold,
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     paddingVertical: 14,
     paddingHorizontal: 24,
-    borderRadius: 2,
+    borderRadius: 8,
     alignItems: 'center',
     marginBottom: 40,
   },
@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 2,
+    borderRadius: 8,
     padding: 16,
     marginBottom: 36,
   },
@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     borderWidth: 1,
     borderColor: colors.borderLight,
-    borderRadius: 2,
+    borderRadius: 8,
     backgroundColor: colors.surfaceElevated,
     marginBottom: 12,
   },
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
     borderRightColor: colors.borderLight,
   },
   platformTabActive: {
-    backgroundColor: 'rgba(229, 9, 20, 0.15)',
+    backgroundColor: colors.accentSubtle,
     borderBottomWidth: 2,
     borderBottomColor: colors.accent,
   },

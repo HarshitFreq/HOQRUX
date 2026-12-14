@@ -5,12 +5,12 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  FlatList,
   Platform,
   useWindowDimensions,
 } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from '../../utils/haptics';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
@@ -23,6 +23,8 @@ import { storageService } from '../../services/storage';
 import { CategoryTabs, HomeCategory } from '../../components/CategoryTabs';
 import { ContinueWatchingShelf } from '../../components/ContinueWatchingShelf';
 import { airingCalendarService, AiringEpisode } from '../../services/airingCalendarService';
+import { runAfterNextFrame } from '../../utils/defer';
+import { AmbientBackground } from '../../components/AmbientBackground';
 
 function isAnimeMedia(m?: MediaItem | null): boolean {
   if (!m) return false;
@@ -58,6 +60,9 @@ function isAnimeMedia(m?: MediaItem | null): boolean {
 export default function NowScreen() {
   const { width: windowWidth } = useWindowDimensions();
   const isDesktop = Platform.OS === 'web' && windowWidth >= 768;
+  const shelfPosterWidth = isDesktop
+    ? Math.floor((Math.min(windowWidth, 1280) - 32 - 10 * ((windowWidth >= 1100 ? 6 : 4) - 1)) / (windowWidth >= 1100 ? 6 : 4))
+    : Math.floor((windowWidth - 32 - 20) / 3);
   const {
     tracking,
     resolveMediaItem,
@@ -89,8 +94,13 @@ export default function NowScreen() {
   } | null>(null);
 
   const trackedTvIdsKey = useMemo(() => {
-    return Object.keys(tracking || {})
-      .filter((id) => !id.startsWith('movie-'))
+    return Object.entries(tracking || {})
+      .filter(
+        ([id, rec]) =>
+          !id.startsWith('movie-') &&
+          (rec?.status === 'watching' || rec?.status === 'plan_to_watch')
+      )
+      .map(([id]) => id)
       .sort()
       .join(',');
   }, [tracking]);
@@ -98,17 +108,38 @@ export default function NowScreen() {
   const loadRadarEpisodes = useCallback(async () => {
     try {
       const ids = trackedTvIdsKey ? trackedTvIdsKey.split(',') : [];
-      const data = await airingCalendarService.getReleaseRadar(ids);
-      if (data.myRadar.length > 0) {
-        setRadarEpisodes(data.myRadar.slice(0, 3));
-      } else if (data.thisWeek.length > 0) {
-        setRadarEpisodes(data.thisWeek.slice(0, 3));
-      } else {
-        setRadarEpisodes(data.today.slice(0, 3));
+      if (ids.length === 0) {
+        await Promise.resolve();
+        setRadarEpisodes([]);
+        return;
       }
+      const data = await airingCalendarService.getReleaseRadar(ids);
+      setRadarEpisodes(data.myRadar.slice(0, 2));
     } catch {
       // Ignore
     }
+  }, [trackedTvIdsKey]);
+
+  useEffect(() => {
+    let isMounted = true;
+    const ids = trackedTvIdsKey ? trackedTvIdsKey.split(',') : [];
+    if (ids.length === 0) {
+      Promise.resolve().then(() => {
+        if (isMounted) setRadarEpisodes([]);
+      });
+      return () => {
+        isMounted = false;
+      };
+    }
+    airingCalendarService
+      .getReleaseRadar(ids)
+      .then((data) => {
+        if (isMounted) setRadarEpisodes(data.myRadar.slice(0, 2));
+      })
+      .catch(() => {});
+    return () => {
+      isMounted = false;
+    };
   }, [trackedTvIdsKey]);
 
   // Throttled live refresh on tab focus (at most once every 15 seconds to prevent render & network thrashing)
@@ -118,8 +149,10 @@ export default function NowScreen() {
       const now = Date.now();
       if (now - lastFocusTimeRef.current > 15000) {
         lastFocusTimeRef.current = now;
-        refreshTracking();
-        loadRadarEpisodes();
+        return runAfterNextFrame(() => {
+          refreshTracking();
+          loadRadarEpisodes();
+        });
       }
     }, [refreshTracking, loadRadarEpisodes])
   );
@@ -249,6 +282,7 @@ export default function NowScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+      <AmbientBackground />
       {/* Sticky Top Bar & Solid Pill Category Tabs (All, Cinema, Series, Anime) */}
       <CategoryTabs
         selectedCategory={selectedCategory}
@@ -260,132 +294,93 @@ export default function NowScreen() {
         contentContainerStyle={[styles.contentContainer, isDesktop && styles.contentContainerDesktop]}
         showsVerticalScrollIndicator={false}
       >
-        {/* 1. Continue Watching (hidden when empty so posters lead immediately) */}
-        {displayWatching.length > 0 && (
-          <ContinueWatchingShelf items={displayWatching} />
-        )}
-
-        {/* 2. Release Radar (slim 1-line link when empty; compact cards when episodes exist) */}
-        <View style={styles.radarHeaderRow}>
-          <View style={styles.radarHeaderLeft}>
-            <View style={styles.radarLivePulse} />
-            <Text style={styles.radarSectionTitle}>Release Radar</Text>
-          </View>
-          <TouchableOpacity
-            style={styles.radarScheduleBtn}
-            onPress={() => {
-              Haptics.selectionAsync();
-              router.push('/radar');
-            }}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.radarScheduleBtnText}>Airing Calendar →</Text>
-          </TouchableOpacity>
-        </View>
-
-        {radarEpisodes.length > 0 &&
-          radarEpisodes.map((ep) => {
-            const airDate = new Date(ep.airDate + 'T00:00:00');
-            const day = airDate.getDate();
-            const month = airDate.toLocaleString('en-US', { month: 'short' }).toUpperCase();
-            return (
-              <TouchableOpacity
-                key={ep.id}
-                style={styles.scheduleItem}
-                activeOpacity={0.8}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  router.push({ pathname: '/title/[id]', params: { id: ep.showId } });
-                }}
-              >
-                <View style={styles.scheduleDateCol}>
-                  <Text style={styles.scheduleDay}>{day}</Text>
-                  <Text style={styles.scheduleMonth}>{month}</Text>
-                </View>
-                <View style={styles.scheduleDivider} />
-                <View style={styles.scheduleInfo}>
-                  <Text style={styles.scheduleTitle} numberOfLines={1}>
-                    {ep.showTitle}
-                  </Text>
-                  <Text style={styles.scheduleSub} numberOfLines={1}>
-                    {ep.network ? `${ep.network} • ` : ''}S
-                    {ep.seasonNumber < 10 ? `0${ep.seasonNumber}` : ep.seasonNumber}:E
-                    {ep.episodeNumber < 10 ? `0${ep.episodeNumber}` : ep.episodeNumber}
-                    {ep.episodeTitle ? ` "${ep.episodeTitle}"` : ''}
-                  </Text>
-                </View>
-                <View
-                  style={[
-                    styles.radarCountdownPill,
-                    {
-                      borderColor: ep.badgeColor,
-                      backgroundColor:
-                        ep.daysUntil === 0
-                          ? 'rgba(229, 9, 20, 0.15)'
-                          : ep.daysUntil === 1
-                          ? 'rgba(245, 158, 11, 0.15)'
-                          : 'rgba(59, 130, 246, 0.15)',
-                    },
-                  ]}
-                >
-                  <Text style={[styles.radarCountdownText, { color: ep.badgeColor }]}>
-                    {ep.countdownLabel}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            );
-          })}
-
-        {/* 3. Personal "Because you liked..." Recommendation Shelf */}
-        {seedRecommendationItem &&
-          becauseYouLiked &&
-          becauseYouLiked.items.length > 0 &&
-          selectedCategory === 'all' && (
-          <View style={styles.recShelfSection}>
-            <View style={styles.recShelfHeader}>
-              <Text style={styles.recShelfTitle} numberOfLines={1}>
-                Because you liked {becauseYouLiked.seedTitle}
-              </Text>
-            </View>
-            <FlatList
-              data={becauseYouLiked.items}
-              keyExtractor={(item) => item.id}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.recScrollContent}
-              renderItem={({ item }) => (
-                <PosterCard
-                  item={item}
-                  width={116}
-                  showProgress={false}
-                  style={{ marginRight: 10 }}
-                />
-              )}
-            />
-          </View>
-        )}
-
-        {/* 4. Streaming & Discovery Feed */}
-        <View style={styles.discoveryHeader}>
-          <View style={styles.radarGroup}>
-            <View style={styles.radarDot} />
-            <Text
-              style={styles.radarTitle}
-              allowFontScaling={true}
-              maxFontSizeMultiplier={1.25}
-            >
-              Discovery
-            </Text>
-          </View>
-        </View>
-
         <HomeDiscovery
           region="IN"
           category={selectedCategory}
           onItemPress={(item) =>
             router.push({ pathname: '/title/[id]', params: { id: item.id } })
           }
-        />
+          afterTop10={
+            seedRecommendationItem &&
+            becauseYouLiked &&
+            becauseYouLiked.items.length > 0 &&
+            selectedCategory === 'all' ? (
+              <View style={styles.recShelfSection}>
+                <View style={styles.recShelfHeader}>
+                  <Text style={styles.recShelfTitle} numberOfLines={1}>
+                    More like {becauseYouLiked.seedTitle}
+                  </Text>
+                </View>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.recScrollContent}
+                  decelerationRate="fast"
+                >
+                  {becauseYouLiked.items
+                    .filter((it) => Boolean(it.posterPath))
+                    .map((item) => (
+                      <PosterCard
+                        key={item.id}
+                        item={item}
+                        width={shelfPosterWidth}
+                        showProgress={false}
+                        showBadges={false}
+                        showTitle={true}
+                        style={{ marginRight: 14, marginBottom: 0 }}
+                      />
+                    ))}
+                </ScrollView>
+              </View>
+            ) : null
+          }
+        >
+          {/* 1. Slim Release Radar (top of Now when upcoming episodes exist in your queue) */}
+          {radarEpisodes.length > 0 && (
+            <View style={styles.radarInlineSection}>
+              {radarEpisodes.slice(0, 1).map((ep) => {
+                const airDate = new Date(ep.airDate + 'T00:00:00');
+                const day = airDate.getDate();
+                const month = airDate.toLocaleString('en-US', { month: 'short' }).toUpperCase();
+                return (
+                  <TouchableOpacity
+                    key={ep.id}
+                    style={styles.scheduleItem}
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      router.push({ pathname: '/title/[id]', params: { id: ep.showId } });
+                    }}
+                  >
+                    <View style={styles.scheduleDateCol}>
+                      <Text style={styles.scheduleDay}>{day}</Text>
+                      <Text style={styles.scheduleMonth}>{month}</Text>
+                    </View>
+                    <View style={styles.scheduleDivider} />
+                    <View style={styles.scheduleInfo}>
+                      <Text style={styles.scheduleTitle} numberOfLines={1}>
+                        {ep.showTitle}
+                      </Text>
+                      <Text style={styles.scheduleSub} numberOfLines={1}>
+                        {ep.network ? `${ep.network} · ` : ''}S
+                        {ep.seasonNumber < 10 ? `0${ep.seasonNumber}` : ep.seasonNumber} E
+                        {ep.episodeNumber < 10 ? `0${ep.episodeNumber}` : ep.episodeNumber}
+                        {ep.episodeTitle ? ` · ${ep.episodeTitle}` : ''}
+                      </Text>
+                    </View>
+                    <Text style={styles.radarCountdownLabel}>{ep.countdownLabel}</Text>
+                    <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
+
+          {/* 2. Continue Watching / Queue (hidden when empty) */}
+          {displayWatching.length > 0 && (
+            <ContinueWatchingShelf items={displayWatching} />
+          )}
+        </HomeDiscovery>
       </ScrollView>
     </SafeAreaView>
   );
@@ -401,7 +396,7 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     paddingBottom: Platform.OS === 'web' ? 84 : 24,
-    paddingTop: 8,
+    paddingTop: 0,
   },
   contentContainerDesktop: {
     paddingBottom: 96,
@@ -413,7 +408,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 3,
+    borderRadius: 8,
     padding: 16,
     marginHorizontal: 16,
     marginBottom: 14,
@@ -426,7 +421,7 @@ const styles = StyleSheet.create({
   emptyDot: {
     width: 6,
     height: 6,
-    borderRadius: 3,
+    borderRadius: 8,
     backgroundColor: colors.accent,
     marginRight: 8,
   },
@@ -458,7 +453,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.void,
     paddingVertical: 8,
     paddingHorizontal: 14,
-    borderRadius: 2,
+    borderRadius: 8,
     alignSelf: 'flex-start',
   },
   emptySpotlightActionText: {
@@ -509,7 +504,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 6,
     marginBottom: 14,
-    borderRadius: 3,
+    borderRadius: 8,
   },
   statItem: {
     alignItems: 'center',
@@ -536,107 +531,61 @@ const styles = StyleSheet.create({
     height: 18,
     backgroundColor: colors.border,
   },
+  radarInlineSection: {
+    marginBottom: 22,
+  },
   scheduleItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
     marginHorizontal: 16,
-    marginTop: 0,
-    marginBottom: 10,
-    borderRadius: 3,
+    borderRadius: 10,
+    gap: 8,
   },
   scheduleDateCol: {
     alignItems: 'center',
-    width: 36,
+    width: 28,
   },
   scheduleDay: {
-    fontFamily: typography.fontBlack,
+    fontFamily: typography.fontBrand,
     fontSize: 14,
     color: colors.textPrimary,
   },
   scheduleMonth: {
     fontFamily: typography.fontBold,
-    fontSize: 8,
-    color: colors.accent,
-    letterSpacing: Platform.OS === 'ios' ? 1 : 0,
+    fontSize: 7.5,
+    color: colors.textSecondary,
+    letterSpacing: Platform.OS === 'ios' ? 0.6 : 0,
     includeFontPadding: false,
   },
   scheduleDivider: {
     width: 1,
-    height: 28,
-    backgroundColor: colors.border,
-    marginHorizontal: 12,
+    height: 24,
+    backgroundColor: colors.borderHairline,
+    marginHorizontal: 4,
   },
   scheduleInfo: {
     flex: 1,
   },
   scheduleTitle: {
     fontFamily: typography.fontBold,
-    fontSize: 11.5,
+    fontSize: 13,
     color: colors.textPrimary,
-    marginBottom: 2,
+    marginBottom: 1,
   },
   scheduleSub: {
     fontFamily: typography.fontBody,
-    fontSize: 9.5,
+    fontSize: 10.5,
     color: colors.textMuted,
   },
-  radarHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    marginTop: 6,
-    marginBottom: 8,
-  },
-  radarHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  radarLivePulse: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.accent,
-  },
-  radarSectionTitle: {
-    fontFamily: typography.fontBold,
-    fontSize: 9.5,
+  radarCountdownLabel: {
+    fontFamily: typography.fontMedium,
+    fontSize: 10.5,
     color: colors.textSecondary,
-    letterSpacing: Platform.OS === 'ios' ? 1.5 : 0,
-    includeFontPadding: false,
-  },
-  radarScheduleBtn: {
-    paddingVertical: 3,
-    paddingHorizontal: 7,
-    borderWidth: 1,
-    borderColor: 'rgba(229, 9, 20, 0.35)',
-    backgroundColor: 'rgba(229, 9, 20, 0.08)',
-    borderRadius: 2,
-  },
-  radarScheduleBtnText: {
-    fontFamily: typography.fontBold,
-    fontSize: 8.5,
-    color: colors.accent,
-    letterSpacing: 0.8,
-    includeFontPadding: false,
-  },
-  radarCountdownPill: {
-    paddingVertical: 2,
-    paddingHorizontal: 5,
-    borderRadius: 2,
-    borderWidth: 1,
-    marginLeft: 8,
-  },
-  radarCountdownText: {
-    fontFamily: typography.fontBold,
-    fontSize: 8,
-    letterSpacing: 0.5,
-    includeFontPadding: false,
   },
   radarBannerBox: {
     marginHorizontal: 16,
@@ -648,7 +597,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    borderRadius: 2,
+    borderRadius: 8,
   },
   radarBannerLeft: {
     flex: 1,
@@ -671,8 +620,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     borderWidth: 1,
     borderColor: colors.accent,
-    backgroundColor: 'rgba(229, 9, 20, 0.12)',
-    borderRadius: 2,
+    backgroundColor: colors.accentSubtle,
+    borderRadius: 8,
   },
   radarBannerBtnText: {
     fontFamily: typography.fontBold,
@@ -682,19 +631,20 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   recShelfSection: {
-    marginTop: 18,
-    marginBottom: 8,
+    marginTop: 0,
+    marginBottom: 24,
   },
   recShelfHeader: {
     paddingHorizontal: 16,
-    marginBottom: 10,
-    paddingBottom: 6,
+    marginBottom: 12,
+    paddingBottom: 7,
     borderBottomWidth: 1,
     borderBottomColor: colors.borderHairline,
   },
   recShelfTitle: {
     fontFamily: typography.fontBold,
-    fontSize: 13,
+    fontSize: 15.5,
+    letterSpacing: -0.2,
     color: colors.textPrimary,
   },
   recScrollContent: {

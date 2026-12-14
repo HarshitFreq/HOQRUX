@@ -145,21 +145,6 @@ export default function ListDetailScreen() {
           <View style={styles.metaSection}>
             <View style={styles.metaHeaderRow}>
               <View style={styles.countBadge}>
-                <View
-                  style={[
-                    styles.accentDot,
-                    {
-                      backgroundColor:
-                        list.id === 'list-watching'
-                          ? '#FF2A2A'
-                          : list.id === 'list-watchlist'
-                          ? '#B91C1C'
-                          : list.id === 'list-completed'
-                          ? '#7F1D1D'
-                          : '#DC2626',
-                    },
-                  ]}
-                />
                 <Text style={styles.countText}>
                   {items.length} {items.length === 1 ? 'TITLE' : 'TITLES'}
                 </Text>
@@ -175,7 +160,7 @@ export default function ListDetailScreen() {
               </TouchableOpacity>
             </View>
 
-            {list.description ? (
+            {list.isCustom && list.description ? (
               <Text style={styles.description}>{list.description}</Text>
             ) : null}
 
@@ -197,13 +182,10 @@ export default function ListDetailScreen() {
         )}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Ionicons name="bookmark-outline" size={34} color={colors.textMuted} style={{ marginBottom: 12 }} />
-            <Text style={styles.emptyTitle}>NO TITLES IN THIS LIST</Text>
-            <Text style={styles.emptySubtitle}>
-              Browse titles in Explore and add them to build your personal watchlist.
-            </Text>
+            <Ionicons name="bookmark-outline" size={30} color={colors.textMuted} style={{ marginBottom: 10 }} />
+            <Text style={styles.emptyTitle}>NO TITLES YET</Text>
             <TouchableOpacity
-              style={styles.exploreBtn}
+              style={[styles.exploreBtn, { marginTop: 14 }]}
               activeOpacity={0.8}
               onPress={() => router.push('/(tabs)/search')}
             >
@@ -240,7 +222,7 @@ const styles = StyleSheet.create({
   backBtn: {
     width: 34,
     height: 34,
-    borderRadius: 2,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -260,7 +242,7 @@ const styles = StyleSheet.create({
   deleteBtn: {
     width: 34,
     height: 34,
-    borderRadius: 2,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -294,13 +276,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 2,
-  },
-  accentDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    marginRight: 6,
+    borderRadius: 8,
   },
   countText: {
     fontFamily: typography.fontBold,
@@ -317,7 +293,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingHorizontal: 9,
     paddingVertical: 4,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   addTitlesText: {
     fontFamily: typography.fontBold,
@@ -354,7 +330,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   removeText: {
     fontFamily: typography.fontBold,
@@ -390,10 +366,10 @@ const styles = StyleSheet.create({
   exploreBtn: {
     borderWidth: 1,
     borderColor: colors.accent,
-    backgroundColor: 'rgba(229, 9, 20, 0.12)',
+    backgroundColor: colors.accentSubtle,
     paddingVertical: 8,
     paddingHorizontal: 14,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   exploreBtnText: {
     fontFamily: typography.fontBold,

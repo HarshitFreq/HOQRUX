@@ -3,6 +3,15 @@ import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native
 import { Stack, router, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
+import {
+  PlusJakartaSans_300Light,
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+} from '@expo-google-fonts/plus-jakarta-sans';
+import { GrandHotel_400Regular } from '@expo-google-fonts/grand-hotel';
 import * as Notifications from 'expo-notifications';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { enableScreens } from 'react-native-screens';
@@ -26,12 +35,12 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
       <View style={styles.errorCard}>
         <View style={styles.errorBadgeRow}>
           <View style={styles.errorStatusDot} />
-          <Text style={styles.errorBadgeText}>[CRITICAL_SIGNAL_FAULT]</Text>
+          <Text style={styles.errorBadgeText}>Something went wrong</Text>
         </View>
 
-        <Text style={styles.errorTitle}>SYSTEM DISRUPTION</Text>
+        <Text style={styles.errorTitle}>Unexpected Error</Text>
         <Text style={styles.errorDesc}>
-          An unexpected interruption occurred within the media processing pipeline.
+          An unexpected interruption occurred. Try reloading the screen.
         </Text>
 
         <View style={styles.traceBox}>
@@ -41,7 +50,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
         </View>
 
         <TouchableOpacity style={styles.retryBtn} onPress={retry} activeOpacity={0.8}>
-          <Text style={styles.retryBtnText}>REINITIALIZE RADAR</Text>
+          <Text style={styles.retryBtnText}>Try again</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -63,13 +72,15 @@ const HoqruxDarkTheme = {
 };
 
 export default function RootLayout() {
-  // Preload Satoshi font family and Asimovian for brand logo
+  // Preload Plus Jakarta Sans (UI, headings & body) and Asimovian (brand & numerals)
   const [fontsLoaded] = useFonts({
-    'Satoshi-Black': require('../../assets/fonts/Satoshi-Black.ttf'),
-    'Satoshi-Bold': require('../../assets/fonts/Satoshi-Bold.ttf'),
-    'Satoshi-Medium': require('../../assets/fonts/Satoshi-Medium.ttf'),
-    'Satoshi-Regular': require('../../assets/fonts/Satoshi-Regular.ttf'),
-    'Satoshi-Light': require('../../assets/fonts/Satoshi-Light.ttf'),
+    PlusJakartaSans_300Light,
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
+    GrandHotel_400Regular,
     'Asimovian-Regular': require('../../assets/fonts/Asimovian-Regular.ttf'),
   });
 
@@ -184,7 +195,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderLight,
     padding: 24,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   errorBadgeRow: {
     flexDirection: 'row',
@@ -194,7 +205,7 @@ const styles = StyleSheet.create({
   errorStatusDot: {
     width: 6,
     height: 6,
-    borderRadius: 3,
+    borderRadius: 8,
     backgroundColor: colors.accent,
     marginRight: 6,
   },
@@ -224,7 +235,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     padding: 12,
-    borderRadius: 2,
+    borderRadius: 8,
     marginBottom: 20,
   },
   traceText: {
@@ -236,7 +247,7 @@ const styles = StyleSheet.create({
   retryBtn: {
     backgroundColor: colors.textPrimary,
     paddingVertical: 12,
-    borderRadius: 2,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },

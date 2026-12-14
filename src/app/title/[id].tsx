@@ -9,10 +9,11 @@ import {
   Modal,
   Platform,
   useWindowDimensions,
+  Animated,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, router } from 'expo-router';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from '../../utils/haptics';
@@ -24,11 +25,11 @@ import { tmdbService } from '../../services/tmdb';
 import { mediaEngine } from '../../services/api/mediaEngine';
 import { MediaItem, WatchStatus, CollectionInfo } from '../../services/types';
 import { EpisodeItem } from '../../components/EpisodeItem';
-import { StreamingBadge } from '../../components/StreamingBadge';
 import { RatingStars } from '../../components/RatingStars';
 import { ShareCardModal } from '../../components/ShareCardModal';
+import { TitleDetailSkeleton } from '../../components/TitleDetailSkeleton';
 import { NativeTitleLogo } from '../../components/NativeTitleLogo';
-import { getCanonicalMediaType } from '../../services/api/tmdbLogo';
+import { getCanonicalMediaType, fetchTitleLogo } from '../../services/api/tmdbLogo';
 import { FranchiseCollectionCard } from '../../components/FranchiseCollectionCard';
 import { PosterCard } from '../../components/PosterCard';
 import { trailerService } from '../../services/trailerService';
@@ -36,6 +37,7 @@ import { openInstagramReels } from '../../utils/instagramReels';
 import { INITIAL_MEDIA_ITEMS } from '../../services/mockData';
 import { isConcertFilm } from '../../utils/mediaClassification';
 import { computeCountdown } from '../../services/airingCalendarService';
+import { optimizeTmdbImageUrl, getHeroBackdropSize } from '../../utils/imageUrl';
 
 export default function TitleDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -48,6 +50,7 @@ export default function TitleDetailScreen() {
       typeof navigator !== 'undefined' &&
       /iPhone|iPad|iPod/i.test(navigator.userAgent || ''));
   const topNavPadding = Math.max(insets.top, isIOS ? 46 : 10);
+  const [scrollY] = useState(() => new Animated.Value(0));
   const {
     getTrackingForTitle,
     setWatchStatus,
@@ -73,6 +76,9 @@ export default function TitleDetailScreen() {
   }, [id, resolveMediaItem]);
 
   const [item, setItem] = useState<MediaItem | null>(initialItem);
+  const [isLoadingDetails, setIsLoadingDetails] = useState<boolean>(
+    !initialItem || !initialItem.cast || initialItem.cast.length === 0
+  );
   const [activeTab, setActiveTab] = useState<'overview' | 'episodes' | 'cast'>('overview');
   const [similarItems, setSimilarItems] = useState<MediaItem[]>([]);
   const [selectedSeasonNumber, setSelectedSeasonNumber] = useState(1);
@@ -132,21 +138,6 @@ export default function TitleDetailScreen() {
 
   useEffect(() => {
     let isMounted = true;
-    if (item?.tmdbId) {
-      const mType = item.type === 'movie' ? 'movie' : 'tv';
-      tmdbService.getRecommendations(mType, item.tmdbId).then((recs) => {
-        if (isMounted && recs.length > 0) {
-          setSimilarItems(recs);
-        }
-      });
-    }
-    return () => {
-      isMounted = false;
-    };
-  }, [item?.tmdbId, item?.type]);
-
-  useEffect(() => {
-    let isMounted = true;
     async function loadItem() {
       if (!id) return;
       const initial = resolveMediaItem(id) || INITIAL_MEDIA_ITEMS.find((m) => m.id === id) || null;
@@ -161,6 +152,28 @@ export default function TitleDetailScreen() {
       try {
         const enriched = await mediaEngine.getEnrichedDetails(id);
         if (enriched && isMounted) {
+          // Prefetch backdrop, poster, and stylized title logo before hiding skeleton
+          const backdropUri = optimizeTmdbImageUrl(
+            enriched.backdropPath || enriched.posterPath,
+            getHeroBackdropSize()
+          );
+          const preloadTasks: Promise<unknown>[] = [];
+          if (backdropUri) preloadTasks.push(Image.prefetch(backdropUri).catch(() => false));
+          if (enriched.posterPath) preloadTasks.push(Image.prefetch(enriched.posterPath).catch(() => false));
+          preloadTasks.push(
+            fetchTitleLogo(getCanonicalMediaType(enriched), enriched.tmdbId || enriched.id, {
+              originalLanguage: enriched.originalLanguage,
+              title: enriched.title,
+            })
+              .then((logoUrl) => (logoUrl ? Image.prefetch(logoUrl).catch(() => false) : false))
+              .catch(() => false)
+          );
+          await Promise.race([
+            Promise.all(preloadTasks),
+            new Promise((resolve) => setTimeout(resolve, 1200)),
+          ]);
+
+          if (!isMounted) return;
           setItem(enriched);
           cacheMediaItem(enriched);
           if (enriched.seasons && enriched.seasons.length > 0) {
@@ -171,6 +184,8 @@ export default function TitleDetailScreen() {
         }
       } catch {
         // Keep initial item if enrichment fails
+      } finally {
+        if (isMounted) setIsLoadingDetails(false);
       }
     }
     loadItem();
@@ -283,12 +298,8 @@ export default function TitleDetailScreen() {
     setSelectedSeasonNumber(seasonNum);
   };
 
-  if (!item) {
-    return (
-      <SafeAreaView style={styles.loadingContainer}>
-        <Text style={styles.loadingText}>Loading...</Text>
-      </SafeAreaView>
-    );
+  if (!item || isLoadingDetails) {
+    return <TitleDetailSkeleton />;
   }
 
   const selectedSeason = item.seasons?.find(
@@ -351,31 +362,60 @@ export default function TitleDetailScreen() {
 
   return (
     <View style={styles.container}>
-      <ScrollView
+      <Animated.ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: true }
+        )}
       >
-        {/* Backdrop Header */}
+        {/* Backdrop Header with 60fps UI-Thread Parallax */}
         <View style={[styles.backdropContainer, isDesktop && styles.backdropContainerDesktop]}>
-          <Image
-            source={{ uri: item.backdropPath || item.posterPath }}
-            style={styles.backdropImage}
-            contentFit="cover"
-            priority="high"
-            transition={150}
-            cachePolicy="memory-disk"
-          />
+          <Animated.View
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                transform: [
+                  {
+                    translateY: scrollY.interpolate({
+                      inputRange: [-150, 0, 260],
+                      outputRange: [-50, 0, 80],
+                      extrapolate: 'clamp',
+                    }),
+                  },
+                  {
+                    scale: scrollY.interpolate({
+                      inputRange: [-150, 0],
+                      outputRange: [1.16, 1],
+                      extrapolate: 'clamp',
+                    }),
+                  },
+                ],
+              },
+            ]}
+          >
+            <Image
+              source={{ uri: optimizeTmdbImageUrl(item.backdropPath || item.posterPath, getHeroBackdropSize()) }}
+              style={styles.backdropImage}
+              contentFit="cover"
+              priority="high"
+              transition={150}
+              cachePolicy="memory-disk"
+            />
+          </Animated.View>
           {/* Top Status Bar Blend Gradient */}
           <LinearGradient
-            colors={['rgba(5, 5, 7, 0.85)', 'rgba(5, 5, 7, 0.25)', 'transparent']}
-            locations={[0, 0.55, 1]}
+            colors={['rgba(10, 10, 13, 0.78)', 'rgba(10, 10, 13, 0.28)', 'transparent']}
+            locations={[0, 0.5, 1]}
             style={styles.topBackdropGradient}
           />
-          {/* Bottom Fade Gradient */}
+          {/* Smooth Multi-Stop Bottom Fade Gradient */}
           <LinearGradient
-            colors={['transparent', 'rgba(5, 5, 7, 0.7)', colors.void]}
-            locations={[0, 0.5, 1]}
+            colors={['transparent', 'rgba(10, 10, 13, 0.32)', 'rgba(10, 10, 13, 0.8)', colors.void]}
+            locations={[0, 0.35, 0.72, 1]}
             style={styles.backdropGradient}
           />
 
@@ -401,7 +441,10 @@ export default function TitleDetailScreen() {
                 onPress={handleToggleFavorite}
                 style={[
                   styles.navIconButton,
-                  tracking?.favorite && styles.navIconButtonActive,
+                  tracking?.favorite && {
+                    borderColor: colors.accentSoftBorder,
+                    backgroundColor: colors.accentSoftBg,
+                  },
                 ]}
                 activeOpacity={0.7}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -409,7 +452,7 @@ export default function TitleDetailScreen() {
                 <Ionicons
                   name={tracking?.favorite ? 'heart' : 'heart-outline'}
                   size={18}
-                  color={tracking?.favorite ? colors.accent : colors.textPrimary}
+                  color={tracking?.favorite ? colors.accentSoft : colors.textPrimary}
                 />
               </TouchableOpacity>
               <TouchableOpacity
@@ -483,7 +526,7 @@ export default function TitleDetailScreen() {
           <View style={styles.minimalActionStrip}>
             {/* Status Segmented Row */}
             <View style={styles.statusSegmentContainer}>
-              {(['watching', 'plan_to_watch', 'completed'] as const).map((st) => {
+              {(['watching', 'plan_to_watch', 'completed'] as const).map((st, idx) => {
                 const isActive = tracking?.status === st;
                 const labels = {
                   watching: 'Watching',
@@ -495,7 +538,11 @@ export default function TitleDetailScreen() {
                     key={st}
                     activeOpacity={0.75}
                     onPress={() => handleStatusChange(st)}
-                    style={[styles.statusSegmentBtn, isActive && styles.statusSegmentBtnActive]}
+                    style={[
+                      styles.statusSegmentBtn,
+                      idx < 2 && styles.statusSegmentDivider,
+                      isActive && styles.statusSegmentBtnActive,
+                    ]}
                   >
                     <Text style={[styles.statusSegmentText, isActive && styles.statusSegmentTextActive]}>
                       {labels[st]}
@@ -654,26 +701,19 @@ export default function TitleDetailScreen() {
               {/* Synopsis / Story */}
               {item.overview ? (
                 <View style={styles.sectionContainer}>
-                  <Text style={styles.sectionHeaderTitle}>Synopsis</Text>
                   <Text style={styles.overviewText}>{item.overview}</Text>
                 </View>
               ) : null}
 
-              {/* Where to Watch */}
-              <View style={styles.sectionContainer}>
-                <Text style={styles.sectionHeaderTitle}>Where to Watch</Text>
-                {item.providers && item.providers.length > 0 ? (
-                  <View style={styles.providersRow}>
-                    {item.providers.map((prov) => (
-                      <StreamingBadge key={prov.id} provider={prov} mediaTitle={item.title} />
-                    ))}
-                  </View>
-                ) : (
-                  <Text style={styles.emptyReviewPrompt}>
-                    Not currently streaming in your region.
+              {/* Where to Watch (only shown when streaming providers exist) */}
+              {item.providers && item.providers.length > 0 ? (
+                <View style={styles.sectionContainer}>
+                  <Text style={styles.sectionHeaderTitle}>Where to Watch</Text>
+                  <Text style={styles.overviewText}>
+                    Available on {item.providers.map((prov) => prov.name).join(' · ')}
                   </Text>
-                )}
-              </View>
+                </View>
+              ) : null}
 
               {/* Franchise & Collection Order (Chronological Timeline) */}
               {collection && (
@@ -740,10 +780,6 @@ export default function TitleDetailScreen() {
           {/* TAB 3: CAST & CHARACTERS */}
           {activeTab === 'cast' && item.cast && item.cast.length > 0 && (
             <View style={styles.sectionContainer}>
-              <View style={styles.castHeaderRow}>
-                <Text style={styles.sectionHeaderTitle}>Cast & Characters</Text>
-                <Text style={styles.castCountBadge}>{item.cast.length} actors</Text>
-              </View>
               <View style={styles.castWrapGrid}>
                 {(() => {
                   const castCols = isDesktop ? 5 : 3;
@@ -819,36 +855,18 @@ export default function TitleDetailScreen() {
               )}
 
               {/* Quick Next Episode Logging Banner */}
+              {/* Slim 1-Line Next Episode Bar */}
               {nextUnwatchedEpisode && (
                 <View style={styles.nextUpCard}>
-                  <View style={styles.nextUpThumbContainer}>
-                    <Image
-                      source={{
-                        uri:
-                          (!spoilerFreeMode && nextUnwatchedEpisode.stillPath) ||
-                          item.backdropPath ||
-                          item.posterPath,
-                      }}
-                      style={styles.nextUpThumbImage}
-                      contentFit="cover"
-                      transition={150}
-                      cachePolicy="memory-disk"
-                    />
-                  </View>
                   <View style={styles.nextUpLeft}>
-                    <View style={styles.nextUpTag}>
-                      <Text style={styles.nextUpTagText}>NEXT EPISODE</Text>
-                    </View>
                     <Text style={styles.nextUpTitle} numberOfLines={1}>
-                      S{nextUnwatchedEpisode.seasonNumber} · E
+                      Next: S{nextUnwatchedEpisode.seasonNumber}·E
                       {nextUnwatchedEpisode.episodeNumber < 10
                         ? `0${nextUnwatchedEpisode.episodeNumber}`
-                        : nextUnwatchedEpisode.episodeNumber}{' '}
-                      {spoilerFreeMode ? '' : nextUnwatchedEpisode.title}
-                    </Text>
-                    <Text style={styles.nextUpMeta}>
-                      {nextUnwatchedEpisode.runtime || item.runtime || 45} MIN
-                      {nextUnwatchedEpisode.airDate ? ` • ${nextUnwatchedEpisode.airDate}` : ''}
+                        : nextUnwatchedEpisode.episodeNumber}
+                      {!spoilerFreeMode && nextUnwatchedEpisode.title
+                        ? ` — ${nextUnwatchedEpisode.title}`
+                        : ''}
                     </Text>
                   </View>
                   <TouchableOpacity
@@ -865,8 +883,8 @@ export default function TitleDetailScreen() {
                     }}
                     activeOpacity={0.8}
                   >
-                    <Ionicons name="checkmark" size={14} color="#FFFFFF" />
-                    <Text style={styles.nextUpLogBtnText}>+1 Ep</Text>
+                    <Ionicons name="checkmark" size={13} color={colors.textPrimary} />
+                    <Text style={[styles.nextUpLogBtnText, { color: colors.textPrimary }]}>+1 Ep</Text>
                   </TouchableOpacity>
                 </View>
               )}
@@ -996,7 +1014,7 @@ export default function TitleDetailScreen() {
             </View>
           )}
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       {/* Share Card Modal */}
       <ShareCardModal
@@ -1045,12 +1063,12 @@ export default function TitleDetailScreen() {
                           {
                             backgroundColor:
                               wl.id === 'list-watching'
-                                ? '#FF2A2A'
+                                ? colors.accent
                                 : wl.id === 'list-watchlist'
-                                ? '#B91C1C'
+                                ? colors.textSecondary
                                 : wl.id === 'list-completed'
-                                ? '#7F1D1D'
-                                : '#DC2626',
+                                ? colors.starYellow
+                                : colors.accent,
                           },
                         ]}
                       />
@@ -1185,7 +1203,7 @@ export default function TitleDetailScreen() {
                 style={styles.batchConfirmBtn}
                 activeOpacity={0.8}
               >
-                <Ionicons name="checkmark-done" size={13} color="#FFFFFF" />
+                <Ionicons name="checkmark-done" size={13} color={colors.textPrimary} />
                 <Text style={styles.batchConfirmText}>
                   CONFIRM S{batchSeasonNumber}:E{batchEpisodeNumber < 10 ? `0${batchEpisodeNumber}` : batchEpisodeNumber}
                 </Text>
@@ -1225,7 +1243,8 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 260,
     position: 'relative',
-    backgroundColor: '#050507',
+    backgroundColor: colors.void,
+    overflow: 'hidden',
   },
   backdropContainerDesktop: {
     height: 360,
@@ -1266,16 +1285,16 @@ const styles = StyleSheet.create({
   navIconButton: {
     width: 38,
     height: 38,
-    borderRadius: 3,
-    backgroundColor: 'rgba(5, 5, 7, 0.75)',
+    borderRadius: 8,
+    backgroundColor: 'rgba(12, 12, 15, 0.62)',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: 'rgba(255, 255, 255, 0.08)',
   },
   navIconButtonActive: {
     borderColor: colors.accent,
-    backgroundColor: 'rgba(235, 0, 41, 0.15)',
+    backgroundColor: colors.accentSubtle,
   },
   navRightRow: {
     flexDirection: 'row',
@@ -1298,7 +1317,7 @@ const styles = StyleSheet.create({
   heroPoster: {
     width: 108,
     height: 162,
-    borderRadius: 2,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.borderLight,
     backgroundColor: colors.surface,
@@ -1315,17 +1334,17 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   formatTag: {
-    backgroundColor: 'rgba(235, 0, 41, 0.1)',
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
     borderWidth: 1,
-    borderColor: 'rgba(235, 0, 41, 0.3)',
-    paddingHorizontal: 5,
-    paddingVertical: 1.5,
-    borderRadius: 2,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: 6,
   },
   formatTagText: {
     fontFamily: typography.fontBlack,
     fontSize: 8.5,
-    color: colors.accent,
+    color: 'rgba(255, 255, 255, 0.78)',
     letterSpacing: Platform.OS === 'ios' ? 0.8 : 0,
     includeFontPadding: false,
   },
@@ -1355,7 +1374,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 2,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -1382,9 +1401,9 @@ const styles = StyleSheet.create({
   },
   genreTag: {
     backgroundColor: colors.surface,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 2,
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -1397,17 +1416,18 @@ const styles = StyleSheet.create({
   },
   minimalActionStrip: {
     marginBottom: 18,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
     borderColor: colors.border,
+    borderRadius: 10,
+    overflow: 'hidden',
   },
   minimalRatingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderHairline,
+    paddingHorizontal: 14,
   },
   minimalRatingLabel: {
     fontFamily: typography.fontMedium,
@@ -1417,8 +1437,10 @@ const styles = StyleSheet.create({
   minimalPillsGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
-    gap: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    borderTopWidth: 1,
+    borderTopColor: colors.borderHairline,
   },
   minimalPill: {
     flex: 1,
@@ -1426,16 +1448,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    paddingVertical: 7,
-    paddingHorizontal: 6,
-    borderRadius: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+    backgroundColor: 'transparent',
   },
   minimalPillActive: {
-    borderColor: colors.accentBorder,
-    backgroundColor: 'rgba(255, 42, 42, 0.08)',
+    backgroundColor: 'transparent',
   },
   minimalPillText: {
     fontFamily: typography.fontMedium,
@@ -1446,7 +1464,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 3,
+    borderRadius: 8,
     marginBottom: 16,
     overflow: 'hidden',
   },
@@ -1462,6 +1480,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
+  },
+  statusSegmentDivider: {
     borderRightWidth: 1,
     borderRightColor: colors.border,
   },
@@ -1484,7 +1504,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 2,
-    backgroundColor: colors.accent,
+    backgroundColor: 'rgba(255, 255, 255, 0.72)',
   },
   actionBody: {
     paddingHorizontal: 12,
@@ -1527,14 +1547,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.surfaceElevated,
     paddingVertical: 7,
-    borderRadius: 2,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border,
     gap: 4,
   },
   actionPillActive: {
     borderColor: colors.accent,
-    backgroundColor: 'rgba(235, 0, 41, 0.1)',
+    backgroundColor: colors.accentSubtle,
   },
   actionPillText: {
     fontFamily: typography.fontBold,
@@ -1575,12 +1595,12 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   tabBadge: {
-    backgroundColor: 'rgba(235, 0, 41, 0.15)',
+    backgroundColor: colors.accentSubtle,
     paddingHorizontal: 5,
     paddingVertical: 1.5,
-    borderRadius: 2,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: 'rgba(235, 0, 41, 0.3)',
+    borderColor: colors.accentBorder,
   },
   tabBadgeText: {
     fontFamily: typography.fontBold,
@@ -1593,7 +1613,7 @@ const styles = StyleSheet.create({
     left: 12,
     right: 12,
     height: 2,
-    backgroundColor: colors.accent,
+    backgroundColor: 'rgba(255, 255, 255, 0.72)',
   },
   collapsedNotePill: {
     flexDirection: 'row',
@@ -1604,7 +1624,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 2,
+    borderRadius: 8,
     marginBottom: 20,
   },
   collapsedNoteText: {
@@ -1635,7 +1655,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     padding: 12,
-    borderRadius: 2,
+    borderRadius: 8,
     marginBottom: 12,
   },
   progressCardHeader: {
@@ -1664,15 +1684,16 @@ const styles = StyleSheet.create({
   },
   fullProgressFill: {
     height: '100%',
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentSoft,
   },
   nextUpCard: {
     backgroundColor: '#0F0F14',
     borderWidth: 1,
-    borderColor: 'rgba(255, 42, 42, 0.25)',
-    borderRadius: 3,
-    padding: 10,
-    marginBottom: 16,
+    borderColor: colors.accentBorder,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    marginBottom: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -1680,10 +1701,10 @@ const styles = StyleSheet.create({
   nextUpThumbContainer: {
     width: 66,
     height: 42,
-    borderRadius: 2,
+    borderRadius: 8,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(235, 0, 41, 0.35)',
+    borderColor: colors.accentBorder,
     marginRight: 10,
     backgroundColor: colors.surfaceElevated,
   },
@@ -1700,7 +1721,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentSubtle,
     paddingHorizontal: 5,
     paddingVertical: 1.5,
-    borderRadius: 2,
+    borderRadius: 8,
     marginBottom: 3,
   },
   nextUpTagText: {
@@ -1716,7 +1737,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     fontFamily: typography.fontBold,
-    marginBottom: 2,
   },
   nextUpMeta: {
     color: colors.textMuted,
@@ -1724,16 +1744,18 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontMedium,
   },
   nextUpLogBtn: {
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentMuted,
+    borderWidth: 1,
+    borderColor: colors.accentSoftBorder,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 11,
     paddingVertical: 7,
-    borderRadius: 2,
+    borderRadius: 8,
     gap: 4,
   },
   nextUpLogBtnText: {
-    color: '#FFFFFF',
+    color: colors.textPrimary,
     fontSize: 9.5,
     fontWeight: '900',
     fontFamily: typography.fontBlack,
@@ -1743,8 +1765,8 @@ const styles = StyleSheet.create({
   upcomingBroadcastCard: {
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: 'rgba(229, 9, 20, 0.35)',
-    borderRadius: 2,
+    borderColor: colors.accentBorder,
+    borderRadius: 8,
     padding: 12,
     marginBottom: 16,
   },
@@ -1766,7 +1788,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 3,
+    borderRadius: 8,
     paddingVertical: 9,
     paddingHorizontal: 12,
     marginBottom: 12,
@@ -1802,7 +1824,7 @@ const styles = StyleSheet.create({
   broadcastDot: {
     width: 6,
     height: 6,
-    borderRadius: 3,
+    borderRadius: 8,
     backgroundColor: colors.accent,
   },
   broadcastLabel: {
@@ -1818,7 +1840,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.borderLight,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   broadcastNetworkText: {
     fontFamily: typography.fontBold,
@@ -1853,7 +1875,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     paddingHorizontal: 7,
     borderWidth: 1,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   broadcastCountdownText: {
     fontFamily: typography.fontBold,
@@ -1882,7 +1904,7 @@ const styles = StyleSheet.create({
   seasonTab: {
     paddingVertical: 6,
     paddingHorizontal: 12,
-    borderRadius: 2,
+    borderRadius: 8,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -1922,12 +1944,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(235, 0, 41, 0.08)',
+    backgroundColor: colors.accentSubtle,
     paddingHorizontal: 7,
     paddingVertical: 4,
-    borderRadius: 2,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: 'rgba(235, 0, 41, 0.25)',
+    borderColor: colors.accentBorder,
   },
   batchLogTriggerText: {
     fontFamily: typography.fontBold,
@@ -1942,10 +1964,10 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: 4,
     paddingHorizontal: 8,
-    borderRadius: 3,
-    backgroundColor: 'rgba(255, 42, 42, 0.08)',
+    borderRadius: 8,
+    backgroundColor: colors.accentSubtle,
     borderWidth: 1,
-    borderColor: 'rgba(255, 42, 42, 0.25)',
+    borderColor: colors.accentBorder,
   },
   markSeasonBtnClear: {
     backgroundColor: colors.surface,
@@ -1971,10 +1993,6 @@ const styles = StyleSheet.create({
     letterSpacing: Platform.OS === 'ios' ? 1.5 : 0,
     includeFontPadding: false,
     marginBottom: 8,
-  },
-  providersRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
   },
   overviewText: {
     fontFamily: typography.fontBody,
@@ -2029,7 +2047,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     paddingVertical: 6,
     paddingHorizontal: 12,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   reviewSaveText: {
     fontFamily: typography.fontBold,
@@ -2079,7 +2097,7 @@ const styles = StyleSheet.create({
   castPhotoWrapper: {
     width: 82,
     height: 110,
-    borderRadius: 3,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surfaceHighlight,
@@ -2125,7 +2143,7 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     backgroundColor: colors.surface,
-    borderRadius: 2,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.borderLight,
     padding: 16,
@@ -2182,7 +2200,7 @@ const styles = StyleSheet.create({
   batchModalCard: {
     width: '100%',
     backgroundColor: '#0A0A0E',
-    borderRadius: 2,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.borderLight,
     padding: 16,
@@ -2217,7 +2235,7 @@ const styles = StyleSheet.create({
   batchSeasonTab: {
     paddingVertical: 6,
     paddingHorizontal: 10,
-    borderRadius: 2,
+    borderRadius: 8,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -2232,7 +2250,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
   },
   batchSeasonTabTextActive: {
-    color: '#FFFFFF',
+    color: colors.textPrimary,
     fontFamily: typography.fontBold,
   },
   batchEpisodesScroll: {
@@ -2250,7 +2268,7 @@ const styles = StyleSheet.create({
     height: 32,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 2,
+    borderRadius: 8,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -2265,14 +2283,14 @@ const styles = StyleSheet.create({
     fontSize: 10,
   },
   batchEpisodePillTextActive: {
-    color: '#FFFFFF',
+    color: colors.textPrimary,
   },
   batchSelectionPreview: {
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 10,
-    borderRadius: 2,
+    borderRadius: 8,
     marginBottom: 14,
   },
   batchSelectionTarget: {
@@ -2310,12 +2328,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 2,
+    borderRadius: 8,
     gap: 5,
   },
   batchConfirmText: {
     fontFamily: typography.fontBlack,
-    color: '#FFFFFF',
+    color: colors.textPrimary,
     fontSize: 10,
     letterSpacing: Platform.OS === 'ios' ? 0.6 : 0,
     includeFontPadding: false,
