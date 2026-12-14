@@ -438,46 +438,8 @@ export default function ExploreScreen() {
       {/* 1. MINIMAL SINGLE-ROW SEARCH & QUICK ACTIONS */}
       <View style={styles.header}>
         <View style={[styles.headerContent, isDesktop && styles.headerContentDesktop]}>
-          <View style={styles.topSearchRow}>
-            <View style={[styles.searchBar, isInputFocused && styles.searchBarFocused]}>
-              <Ionicons
-                name="search"
-                size={16}
-                color={isInputFocused ? colors.accent : colors.textSecondary}
-                style={styles.searchIcon}
-              />
-              <TextInput
-                ref={searchBarRef}
-                style={styles.searchInput}
-                placeholder="Search films, series, anime..."
-                placeholderTextColor={colors.textMuted}
-                value={query}
-                onChangeText={handleQueryChange}
-                onFocus={() => setIsInputFocused(true)}
-                onBlur={() => {
-                  setTimeout(() => setIsInputFocused(false), 250);
-                }}
-                autoCorrect={false}
-                spellCheck={false}
-                returnKeyType="search"
-                onSubmitEditing={() => {
-                  if (query.trim()) {
-                    storageService.saveRecentSearch(query.trim()).then(setRecentSearches);
-                  }
-                  Keyboard.dismiss();
-                }}
-              />
-              {query.length > 0 && (
-                <TouchableOpacity
-                  onPress={handleClearQuery}
-                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons name="close-circle" size={17} color={colors.textSecondary} />
-                </TouchableOpacity>
-              )}
-            </View>
-
+          <View style={styles.exploreHeaderRow}>
+            <Text style={styles.exploreTitle}>explore</Text>
             <TouchableOpacity
               style={[styles.iconActionBtn, isFilterDirty && styles.iconActionBtnActive]}
               activeOpacity={0.75}
@@ -489,10 +451,50 @@ export default function ExploreScreen() {
             >
               <Ionicons
                 name="options-outline"
-                size={18}
-                color={isFilterDirty ? colors.accent : colors.textPrimary}
+                size={17}
+                color={isFilterDirty ? colors.textPrimary : colors.textSecondary}
               />
+              {isFilterDirty && <View style={styles.filterActiveDot} />}
             </TouchableOpacity>
+          </View>
+
+          <View style={[styles.searchBar, isInputFocused && styles.searchBarFocused]}>
+            <Ionicons
+              name="search"
+              size={15}
+              color={isInputFocused ? colors.textPrimary : colors.textMuted}
+              style={styles.searchIcon}
+            />
+            <TextInput
+              ref={searchBarRef}
+              style={styles.searchInput}
+              placeholder="Search films, series, anime..."
+              placeholderTextColor={colors.textMuted}
+              value={query}
+              onChangeText={handleQueryChange}
+              onFocus={() => setIsInputFocused(true)}
+              onBlur={() => {
+                setTimeout(() => setIsInputFocused(false), 250);
+              }}
+              autoCorrect={false}
+              spellCheck={false}
+              returnKeyType="search"
+              onSubmitEditing={() => {
+                if (query.trim()) {
+                  storageService.saveRecentSearch(query.trim()).then(setRecentSearches);
+                }
+                Keyboard.dismiss();
+              }}
+            />
+            {query.length > 0 && (
+              <TouchableOpacity
+                onPress={handleClearQuery}
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="close-circle" size={17} color={colors.textSecondary} />
+              </TouchableOpacity>
+            )}
           </View>
 
           {/* Live Typo & Predictive Autocomplete Chips */}
@@ -818,38 +820,55 @@ const styles = StyleSheet.create({
     maxWidth: 1280,
     alignSelf: 'center',
   },
-  topSearchRow: {
+  exploreHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  exploreTitle: {
+    fontFamily: typography.fontLogo,
+    fontSize: 32,
+    color: colors.brandAccent,
+    letterSpacing: 0.4,
+    includeFontPadding: false,
   },
   iconActionBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 8,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     justifyContent: 'center',
     alignItems: 'center',
+    position: 'relative',
   },
   iconActionBtnActive: {
     borderColor: colors.accentBorder,
     backgroundColor: colors.accentSubtle,
   },
+  filterActiveDot: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.brandAccent,
+  },
   searchBar: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 12,
-    height: 44,
-    borderRadius: 8,
+    paddingHorizontal: 14,
+    height: 40,
+    borderRadius: 999,
   },
   searchBarFocused: {
-    borderColor: colors.accent,
+    borderColor: colors.borderLight,
     backgroundColor: colors.surfaceElevated,
   },
   searchIcon: {

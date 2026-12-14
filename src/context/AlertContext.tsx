@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderLight,
-    borderRadius: 4,
+    borderRadius: 14,
     padding: 18,
   },
   titleRow: {

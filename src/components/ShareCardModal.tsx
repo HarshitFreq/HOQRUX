@@ -388,10 +388,10 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
               style={styles.shareButton}
             >
               {isExporting ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
+                <ActivityIndicator size="small" color="#09090C" />
               ) : (
                 <>
-                  <Ionicons name="logo-instagram" size={15} color="#FFFFFF" />
+                  <Ionicons name="logo-instagram" size={15} color="#09090C" />
                   <Text style={styles.shareButtonText}>
                     {Platform.OS === 'web' ? 'Story PNG' : 'Story Card'}
                   </Text>
@@ -575,7 +575,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.void,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 4,
+    borderRadius: 8,
     paddingVertical: 8,
     paddingHorizontal: 10,
     marginBottom: 10,
@@ -600,19 +600,18 @@ const styles = StyleSheet.create({
   },
   shareButton: {
     flex: 1.2,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.textPrimary,
     paddingVertical: 11,
-    borderRadius: 4,
+    borderRadius: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
   shareButtonText: {
-    fontFamily: typography.fontBlack,
-    color: '#FFFFFF',
-    fontSize: 12,
-    letterSpacing: 0.3,
+    fontFamily: typography.fontBold,
+    color: '#09090C',
+    fontSize: 12.5,
   },
   linkShareButton: {
     flex: 1,
@@ -620,7 +619,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderLight,
     paddingVertical: 11,
-    borderRadius: 4,
+    borderRadius: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

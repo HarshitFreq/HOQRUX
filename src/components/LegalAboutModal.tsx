@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderLight,
-    borderRadius: 8,
+    borderRadius: 14,
     padding: 18,
   },
   header: {

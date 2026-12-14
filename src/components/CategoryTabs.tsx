@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   },
   logoTitle: {
     fontFamily: typography.fontLogo,
-    fontSize: 33,
+    fontSize: 32,
     color: colors.brandAccent,
     letterSpacing: 0.4,
     includeFontPadding: false,
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   iconButton: {
     width: 34,
     height: 34,
-    borderRadius: 8,
+    borderRadius: 17,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,

@@ -735,7 +735,7 @@ const styles = StyleSheet.create({
   },
   profileName: {
     fontFamily: typography.fontLogo,
-    fontSize: 30,
+    fontSize: 32,
     color: colors.brandAccent,
     letterSpacing: 0.4,
     includeFontPadding: false,

@@ -425,28 +425,28 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   togglePillTextActive: {
-    color: '#FFFFFF',
+    color: '#09090C',
   },
   authChoices: {
     gap: 10,
   },
   primaryBtn: {
-    backgroundColor: colors.accent,
+    backgroundColor: colors.textPrimary,
     paddingVertical: 14,
-    borderRadius: 4,
+    borderRadius: 8,
     alignItems: 'center',
   },
   primaryBtnText: {
-    fontFamily: typography.fontBlack,
+    fontFamily: typography.fontBold,
     fontSize: 13,
-    color: '#FFFFFF',
+    color: '#09090C',
   },
   secondaryBtn: {
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderLight,
     paddingVertical: 14,
-    borderRadius: 4,
+    borderRadius: 8,
     alignItems: 'center',
   },
   secondaryBtnText: {
@@ -463,7 +463,7 @@ const styles = StyleSheet.create({
   backBtn: {
     width: 46,
     height: 46,
-    borderRadius: 4,
+    borderRadius: 8,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -473,14 +473,14 @@ const styles = StyleSheet.create({
   nextBtn: {
     flex: 1,
     height: 46,
-    borderRadius: 4,
-    backgroundColor: colors.accent,
+    borderRadius: 8,
+    backgroundColor: colors.textPrimary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   nextBtnText: {
-    fontFamily: typography.fontBlack,
+    fontFamily: typography.fontBold,
     fontSize: 13,
-    color: '#FFFFFF',
+    color: '#09090C',
   },
 });

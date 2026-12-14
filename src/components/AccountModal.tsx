@@ -348,16 +348,15 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     color: colors.textPrimary,
-    fontFamily: typography.fontBlack,
-    fontSize: 16,
-    letterSpacing: 1.5,
+    fontFamily: typography.fontBold,
+    fontSize: 17,
+    letterSpacing: -0.2,
   },
   headerSubtitle: {
     color: colors.textMuted,
-    fontFamily: typography.fontBold,
-    fontSize: 9,
-    letterSpacing: 1,
-    marginTop: 3,
+    fontFamily: typography.fontBody,
+    fontSize: 11.5,
+    marginTop: 2,
   },
   closeBtn: {
     padding: 6,
@@ -549,6 +548,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0D0D14',
     borderWidth: 1,
     borderColor: '#22222E',
+    borderRadius: 8,
     color: colors.textPrimary,
     fontFamily: typography.fontBody,
     fontSize: 14,
@@ -561,6 +561,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0D0D14',
     borderWidth: 1,
     borderColor: '#22222E',
+    borderRadius: 8,
   },
   passwordInput: {
     flex: 1,

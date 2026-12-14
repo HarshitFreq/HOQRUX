@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
     width: 196,
     marginRight: 10,
     backgroundColor: colors.surfaceElevated,
-    borderRadius: 6,
+    borderRadius: 10,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: colors.border,

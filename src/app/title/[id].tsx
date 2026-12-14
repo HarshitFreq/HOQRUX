@@ -1988,9 +1988,9 @@ const styles = StyleSheet.create({
   },
   sectionHeaderTitle: {
     fontFamily: typography.fontBold,
-    fontSize: 10,
-    color: colors.textSecondary,
-    letterSpacing: Platform.OS === 'ios' ? 1.5 : 0,
+    fontSize: 13.5,
+    color: colors.textPrimary,
+    letterSpacing: -0.1,
     includeFontPadding: false,
     marginBottom: 8,
   },
