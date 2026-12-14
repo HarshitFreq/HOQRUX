@@ -16,7 +16,7 @@ export const typography = {
   fontLogo: Platform.select({
     ios: 'GrandHotel_400Regular',
     android: 'GrandHotel_400Regular',
-    default: `'Grand Hotel', ${WEB_FALLBACK}`,
+    default: `GrandHotel_400Regular, 'Grand Hotel', ${WEB_FALLBACK}`,
   }),
   fontBrand: Platform.select({
     ios: 'Asimovian-Regular',

@@ -1,8 +1,11 @@
-const CACHE_NAME = 'limon-pwa-v3';
+const CACHE_NAME = 'limon-pwa-v4';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
+  '/favicon.png',
   '/icon.png',
+  '/icon-192.png',
+  '/icon-512.png',
   '/apple-touch-icon.png',
 ];
 

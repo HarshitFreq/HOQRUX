@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
+  ScrollView,
   Platform,
   useWindowDimensions,
 } from 'react-native';
@@ -87,6 +88,12 @@ export const HomeDiscovery: React.FC<HomeDiscoveryProps> = memo(({
   const [isLoading, setIsLoading] = useState<boolean>(!data);
   const [pickIndex, setPickIndex] = useState(0);
   const hasDataRef = React.useRef(Boolean(data));
+  const heroScrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
+
+  useEffect(() => {
+    setPickIndex(0);
+    heroScrollRef.current?.scrollTo({ x: 0, animated: false });
+  }, [category]);
 
   const loadDiscovery = useCallback(
     async (forceRefresh = false) => {
@@ -201,78 +208,104 @@ export const HomeDiscovery: React.FC<HomeDiscoveryProps> = memo(({
         );
 
   const activePickIndex = dailyPicks.length > 0 ? pickIndex % dailyPicks.length : 0;
-  const featuredPick = dailyPicks[activePickIndex];
-
-  const pickBackdrop = optimizeTmdbImageUrl(
-    featuredPick?.backdropPath || featuredPick?.posterPath,
-    'w780'
-  );
 
   return (
     <View style={styles.container}>
-      {/* 1. Editorial Hero Spotlight (Daily Pick) */}
-      {featuredPick && (
-        <TouchableOpacity
-          style={[styles.heroCard, { height: isDesktop ? 280 : 204 }]}
-          activeOpacity={0.88}
-          onPress={() => handleSelectTitle(featuredPick)}
+      {/* 1. Swipeable Editorial Hero Spotlight (Daily Pick) */}
+      {dailyPicks.length > 0 && (
+        <ScrollView
+          ref={heroScrollRef}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          decelerationRate="fast"
+          style={styles.heroPager}
+          onMomentumScrollEnd={(e) => {
+            const x = e.nativeEvent.contentOffset.x;
+            const idx = Math.max(0, Math.min(dailyPicks.length - 1, Math.round(x / effectiveWidth)));
+            if (idx !== activePickIndex) {
+              Haptics.selectionAsync();
+              setPickIndex(idx);
+            }
+          }}
         >
-          <Image
-            source={{ uri: pickBackdrop }}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            transition={200}
-            cachePolicy="memory-disk"
-          />
-          <LinearGradient
-            colors={['rgba(9, 9, 12, 0.14)', 'rgba(9, 9, 12, 0.48)', 'rgba(9, 9, 12, 0.96)']}
-            locations={[0, 0.45, 1]}
-            style={StyleSheet.absoluteFill}
-          />
-          <View style={styles.heroTopRow}>
-            <View style={styles.heroBadge}>
-              <View style={styles.heroBadgeDot} />
-              <Text style={styles.heroBadgeText}>DAILY PICK</Text>
-            </View>
-            {dailyPicks.length > 1 && (
-              <TouchableOpacity
-                style={styles.heroSwitchPill}
-                activeOpacity={0.75}
-                onPress={(e) => {
-                  e.stopPropagation();
-                  Haptics.selectionAsync();
-                  setPickIndex((prev) => (prev + 1) % dailyPicks.length);
-                }}
-                accessibilityLabel="Next daily pick"
-              >
-                <Text style={styles.heroSwitchText}>
-                  {activePickIndex + 1}/{dailyPicks.length}
-                </Text>
-                <Ionicons name="shuffle-outline" size={12} color={colors.textPrimary} />
-              </TouchableOpacity>
-            )}
-          </View>
-          <View style={styles.heroBottom}>
-            <View style={styles.heroTextCol}>
-              <Text style={styles.heroTitle} numberOfLines={1}>
-                {featuredPick.title}
-              </Text>
-              <Text style={styles.heroMeta} numberOfLines={1}>
-                {featuredPick.releaseYear}
-                {featuredPick.genres?.[0] ? ` · ${featuredPick.genres[0]}` : ''}
-                {featuredPick.tmdbRating ? ` · ★ ${featuredPick.tmdbRating.toFixed(1)}` : ''}
-              </Text>
-              {featuredPick.overview ? (
-                <Text style={styles.heroOverview} numberOfLines={2}>
-                  {featuredPick.overview}
-                </Text>
-              ) : null}
-            </View>
-            <View style={styles.heroArrowBtn}>
-              <Ionicons name="arrow-forward" size={15} color={colors.textPrimary} />
-            </View>
-          </View>
-        </TouchableOpacity>
+          {dailyPicks.map((item, idx) => {
+            const itemBackdrop = optimizeTmdbImageUrl(
+              item.backdropPath || item.posterPath,
+              'w780'
+            );
+            return (
+              <View key={item.id} style={{ width: effectiveWidth, paddingHorizontal: 16 }}>
+                <TouchableOpacity
+                  style={[styles.heroCard, { height: isDesktop ? 280 : 204 }]}
+                  activeOpacity={0.88}
+                  onPress={() => handleSelectTitle(item)}
+                >
+                  <Image
+                    source={{ uri: itemBackdrop }}
+                    style={StyleSheet.absoluteFill}
+                    contentFit="cover"
+                    transition={200}
+                    cachePolicy="memory-disk"
+                  />
+                  <LinearGradient
+                    colors={['rgba(9, 9, 12, 0.14)', 'rgba(9, 9, 12, 0.48)', 'rgba(9, 9, 12, 0.96)']}
+                    locations={[0, 0.45, 1]}
+                    style={StyleSheet.absoluteFill}
+                  />
+                  <View style={styles.heroTopRow}>
+                    <View style={styles.heroBadge}>
+                      <View style={styles.heroBadgeDot} />
+                      <Text style={styles.heroBadgeText}>DAILY PICK</Text>
+                    </View>
+                    {dailyPicks.length > 1 && (
+                      <TouchableOpacity
+                        style={styles.heroSwitchPill}
+                        activeOpacity={0.75}
+                        onPress={(e) => {
+                          e.stopPropagation();
+                          Haptics.selectionAsync();
+                          const next = (idx + 1) % dailyPicks.length;
+                          setPickIndex(next);
+                          heroScrollRef.current?.scrollTo({
+                            x: next * effectiveWidth,
+                            animated: true,
+                          });
+                        }}
+                        accessibilityLabel="Next daily pick"
+                      >
+                        <Text style={styles.heroSwitchText}>
+                          {idx + 1}/{dailyPicks.length}
+                        </Text>
+                        <Ionicons name="chevron-forward" size={12} color={colors.textPrimary} />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                  <View style={styles.heroBottom}>
+                    <View style={styles.heroTextCol}>
+                      <Text style={styles.heroTitle} numberOfLines={1}>
+                        {item.title}
+                      </Text>
+                      <Text style={styles.heroMeta} numberOfLines={1}>
+                        {item.releaseYear}
+                        {item.genres?.[0] ? ` · ${item.genres[0]}` : ''}
+                        {item.tmdbRating ? ` · ★ ${item.tmdbRating.toFixed(1)}` : ''}
+                      </Text>
+                      {item.overview ? (
+                        <Text style={styles.heroOverview} numberOfLines={2}>
+                          {item.overview}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <View style={styles.heroArrowBtn}>
+                      <Ionicons name="arrow-forward" size={15} color={colors.textPrimary} />
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              </View>
+            );
+          })}
+        </ScrollView>
       )}
 
       {/* 2. Personal Shelf Slot (Release Radar, Up Next Queue) */}
@@ -299,9 +332,10 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingTop: 6,
   },
-  heroCard: {
-    marginHorizontal: 16,
+  heroPager: {
     marginBottom: 22,
+  },
+  heroCard: {
     borderRadius: 16,
     overflow: 'hidden',
     backgroundColor: colors.surface,
