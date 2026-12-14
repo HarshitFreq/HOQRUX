@@ -5,7 +5,7 @@ import type { ImageSource } from 'expo-image';
 
 const STORAGE_KEY = '@hoqrux/preferred_app_icon';
 
-export type AppIconId = 'default' | 'Alabaster' | 'Chrome';
+export type AppIconId = 'default' | 'Alabaster' | 'Chrome' | 'Limon';
 
 export interface AppIconPreset {
   id: AppIconId;
@@ -41,6 +41,14 @@ export const APP_ICON_PRESETS: AppIconPreset[] = [
     subtitle: 'Slate',
     preview: require('../../assets/icons/icon-chrome.png'),
     bgHex: '#141418',
+  },
+  {
+    id: 'Limon',
+    nativeName: 'Limon',
+    label: 'LIMON',
+    subtitle: 'Citrus',
+    preview: require('../../assets/icons/icon-limon.png'),
+    bgHex: '#09090C',
   },
 ];
 

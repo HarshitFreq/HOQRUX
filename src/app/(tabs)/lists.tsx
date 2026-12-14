@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,57 +7,49 @@ import {
   TouchableOpacity,
   Modal,
   TextInput,
+  KeyboardAvoidingView,
   Platform,
   useWindowDimensions,
-  KeyboardAvoidingView,
 } from 'react-native';
 import { Image } from 'expo-image';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from '../../utils/haptics';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
 import { useTracking } from '../../context/TrackingContext';
-import { Watchlist, MediaItem } from '../../services/types';
+import { MediaItem, Watchlist } from '../../services/types';
 import { optimizeTmdbImageUrl } from '../../utils/imageUrl';
 import { runAfterNextFrame } from '../../utils/defer';
 import { AmbientBackground } from '../../components/AmbientBackground';
 
 export default function ListsScreen() {
-  const { watchlists, createWatchlist, resolveMediaItem, refreshTracking } = useTracking();
   const { width: windowWidth } = useWindowDimensions();
+  const isDesktop = Platform.OS === 'web' && windowWidth >= 768;
+  const effectiveWidth = isDesktop ? Math.min(windowWidth, 1280) : windowWidth;
+  const { watchlists, createWatchlist, resolveMediaItem, refreshTracking } = useTracking();
   const [modalVisible, setModalVisible] = useState(false);
   const [newListName, setNewListName] = useState('');
   const [newListDesc, setNewListDesc] = useState('');
 
-  const isWeb = Platform.OS === 'web';
-  const effectiveWidth = useMemo(() => {
-    return isWeb ? Math.min(windowWidth, 1280) : windowWidth;
-  }, [isWeb, windowWidth]);
-  const isDesktop = isWeb && windowWidth >= 768;
-
-  // In 2-column desktop grid, card width is (effectiveWidth - 32px screen padding - 16px gap) / 2
   const cardCalculatedWidth = useMemo(() => {
-    if (isDesktop) {
-      return Math.floor((effectiveWidth - 48) / 2);
-    }
-    return effectiveWidth - 32;
+    if (!isDesktop) return effectiveWidth - 32;
+    return Math.floor((effectiveWidth - 48) / 2);
   }, [isDesktop, effectiveWidth]);
 
-  // 4 posters spanning the width of the card (Letterboxd-style 4-poster collage)
-  // Mobile: 32px screen padding + 32px card padding + 2px border + 18px gaps = 84px
+  // 4 edge-to-edge posters inside the open row (32px screen margins + 24px for 3 gaps of 8px = 56px)
   const miniPosterWidth = useMemo(() => {
     if (isDesktop) {
-      return Math.floor((cardCalculatedWidth - 52) / 4);
+      return Math.floor((cardCalculatedWidth - 24) / 4);
     }
-    return Math.floor((windowWidth - 84) / 4);
+    return Math.floor((windowWidth - 56) / 4);
   }, [isDesktop, cardCalculatedWidth, windowWidth]);
   const miniPosterHeight = useMemo(
     () => Math.floor(miniPosterWidth * 1.5),
     [miniPosterWidth]
   );
 
-  // Auto-refresh when screen gains focus (throttled to at most once per 15s)
   const lastFocusTimeRef = useRef(0);
   useFocusEffect(
     useCallback(() => {
@@ -80,30 +72,36 @@ export default function ListsScreen() {
     setModalVisible(false);
   };
 
-  const renderListCard = (list: Watchlist) => {
+  const renderListRow = (list: Watchlist, isLast: boolean) => {
     const posterItems = list.titleIds
       .map((id) => resolveMediaItem(id))
-      .filter((m): m is MediaItem => Boolean(m))
+      .filter((m): m is MediaItem => Boolean(m?.posterPath))
       .slice(0, 4);
-
-    const hasBody = posterItems.length > 0 || Boolean(list.isCustom && list.description);
 
     return (
       <TouchableOpacity
         key={list.id}
         activeOpacity={0.8}
-        onPress={() => router.push({ pathname: '/list/[id]', params: { id: list.id } })}
-        style={[styles.listCard, isDesktop && { width: cardCalculatedWidth, marginBottom: 0 }]}
+        onPress={() => {
+          Haptics.selectionAsync();
+          router.push({ pathname: '/list/[id]', params: { id: list.id } });
+        }}
+        style={[
+          styles.listRow,
+          !isDesktop && !isLast && styles.listRowBorder,
+          isDesktop && { width: cardCalculatedWidth },
+        ]}
       >
-        <View style={[styles.cardHeader, hasBody && styles.cardHeaderWithBody]}>
-          <View style={styles.titleWithDot}>
-            <Text style={styles.listTitle} numberOfLines={1}>
-              {list.name}
-            </Text>
-          </View>
-          <Text style={styles.itemCountBadge}>
-            {list.titleIds.length} {list.titleIds.length === 1 ? 'title' : 'titles'}
+        <View style={styles.rowHeader}>
+          <Text style={styles.listTitle} numberOfLines={1}>
+            {list.name}
           </Text>
+          <View style={styles.rowMetaRight}>
+            <Text style={styles.itemCountText}>
+              {list.titleIds.length} {list.titleIds.length === 1 ? 'title' : 'titles'}
+            </Text>
+            <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
+          </View>
         </View>
 
         {list.isCustom && list.description ? (
@@ -112,8 +110,7 @@ export default function ListsScreen() {
           </Text>
         ) : null}
 
-        {/* 4-Poster Collage Strip */}
-        {posterItems.length > 0 ? (
+        {posterItems.length > 0 && (
           <View style={styles.posterRow}>
             {posterItems.map((item, idx) => (
               <View
@@ -133,7 +130,7 @@ export default function ListsScreen() {
               </View>
             ))}
           </View>
-        ) : null}
+        )}
       </TouchableOpacity>
     );
   };
@@ -155,32 +152,26 @@ export default function ListsScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Minimal Clean Header */}
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Watchlists</Text>
           <TouchableOpacity
             style={styles.createButton}
-            onPress={() => setModalVisible(true)}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setModalVisible(true);
+            }}
             activeOpacity={0.8}
           >
-            <Text style={styles.createButtonText}>+ New</Text>
+            <Ionicons name="add" size={14} color={colors.textPrimary} />
+            <Text style={styles.createButtonText}>New</Text>
           </TouchableOpacity>
         </View>
 
-        {/* System Lists */}
         <View style={isDesktop ? styles.cardsGridDesktop : undefined}>
-          {watchlists.filter((l) => !l.isCustom).map((l) => renderListCard(l))}
+          {watchlists.map((l, idx) => renderListRow(l, idx === watchlists.length - 1))}
         </View>
-
-        {/* Custom Lists */}
-        {watchlists.some((l) => l.isCustom) && (
-          <View style={isDesktop ? styles.cardsGridDesktop : undefined}>
-            {watchlists.filter((l) => l.isCustom).map((l) => renderListCard(l))}
-          </View>
-        )}
       </ScrollView>
 
-      {/* Create Modal (Outside ScrollView to prevent touch responder conflicts on Android) */}
       <Modal
         visible={modalVisible}
         transparent
@@ -192,11 +183,11 @@ export default function ListsScreen() {
           style={styles.modalOverlay}
         >
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>NEW WATCHLIST</Text>
+            <Text style={styles.modalTitle}>New Watchlist</Text>
 
             <TextInput
               style={styles.modalInput}
-              placeholder="List title (e.g. Noir, Weekend Binge)"
+              placeholder="List name"
               placeholderTextColor={colors.textMuted}
               value={newListName}
               onChangeText={setNewListName}
@@ -205,7 +196,7 @@ export default function ListsScreen() {
 
             <TextInput
               style={[styles.modalInput, styles.modalDescInput]}
-              placeholder="Optional description"
+              placeholder="Description (optional)"
               placeholderTextColor={colors.textMuted}
               value={newListDesc}
               onChangeText={setNewListDesc}
@@ -214,18 +205,17 @@ export default function ListsScreen() {
 
             <View style={styles.modalActions}>
               <TouchableOpacity
-                onPress={() => setModalVisible(false)}
                 style={styles.cancelBtn}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                onPress={() => setModalVisible(false)}
               >
-                <Text style={styles.cancelBtnText}>CANCEL</Text>
+                <Text style={styles.cancelBtnText}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                onPress={handleCreateList}
                 style={styles.saveBtn}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                onPress={handleCreateList}
+                activeOpacity={0.8}
               >
-                <Text style={styles.saveBtnText}>CREATE</Text>
+                <Text style={styles.saveBtnText}>Create</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -256,26 +246,28 @@ const styles = StyleSheet.create({
   cardsGridDesktop: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 16,
+    gap: 24,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 14,
-    paddingTop: Platform.OS === 'web' ? ('max(env(safe-area-inset-top, 0px), 14px)' as any) : 14,
+    paddingTop: Platform.OS === 'web' ? ('max(env(safe-area-inset-top, 0px), 16px)' as any) : 12,
+    paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    marginBottom: 14,
+    borderBottomColor: colors.borderHairline,
   },
   headerTitle: {
     fontFamily: typography.fontBold,
-    fontSize: 18,
+    fontSize: 22,
     color: colors.textPrimary,
-    letterSpacing: -0.2,
+    letterSpacing: -0.3,
     includeFontPadding: false,
   },
   createButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
     paddingVertical: 6,
     paddingHorizontal: 12,
     backgroundColor: colors.surface,
@@ -285,59 +277,58 @@ const styles = StyleSheet.create({
   },
   createButtonText: {
     fontFamily: typography.fontBold,
-    fontSize: 11.5,
+    fontSize: 12,
     color: colors.textPrimary,
     includeFontPadding: false,
   },
-  listCard: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderHairline,
-    borderRadius: 10,
-    padding: 16,
-    marginBottom: 14,
+  listRow: {
+    paddingVertical: 16,
   },
-  cardHeader: {
+  listRowBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderHairline,
+  },
+  rowHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  cardHeaderWithBody: {
-    marginBottom: 8,
-  },
-  titleWithDot: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginRight: 8,
-  },
   listTitle: {
+    flex: 1,
     fontFamily: typography.fontBold,
-    fontSize: 15,
+    fontSize: 16,
     color: colors.textPrimary,
+    letterSpacing: -0.1,
+    marginRight: 10,
     includeFontPadding: false,
   },
-  itemCountBadge: {
+  rowMetaRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  itemCountText: {
     fontFamily: typography.fontMedium,
-    fontSize: 11.5,
+    fontSize: 12,
     color: colors.textMuted,
     includeFontPadding: false,
   },
   listDesc: {
     fontFamily: typography.fontBody,
-    fontSize: 12,
+    fontSize: 12.5,
     color: colors.textSecondary,
-    marginBottom: 10,
+    marginTop: 4,
     lineHeight: 17,
   },
   posterRow: {
     flexDirection: 'row',
-    gap: 6,
-    marginTop: 4,
+    gap: 8,
+    marginTop: 12,
   },
   posterItem: {
     borderRadius: 4,
     overflow: 'hidden',
+    backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.borderHairline,
   },
@@ -347,24 +338,24 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(5, 5, 7, 0.9)',
+    backgroundColor: 'rgba(5, 5, 7, 0.85)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
   modalCard: {
     width: '100%',
+    maxWidth: 400,
     backgroundColor: colors.surface,
-    borderRadius: 8,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderLight,
     padding: 18,
   },
   modalTitle: {
-    fontFamily: typography.fontBlack,
+    fontFamily: typography.fontBold,
     color: colors.textPrimary,
-    fontSize: 13,
-    letterSpacing: Platform.OS === 'ios' ? 1.5 : 0,
+    fontSize: 16,
     includeFontPadding: false,
     marginBottom: 14,
   },
@@ -372,16 +363,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 10,
     color: colors.textPrimary,
     fontFamily: typography.fontMedium,
-    fontSize: 12,
+    fontSize: 13,
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 12,
   },
   modalDescInput: {
-    height: 60,
+    height: 64,
     textAlignVertical: 'top',
   },
   modalActions: {
@@ -395,23 +386,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   cancelBtnText: {
-    fontFamily: typography.fontBold,
+    fontFamily: typography.fontMedium,
     color: colors.textMuted,
-    fontSize: 11,
-    letterSpacing: Platform.OS === 'ios' ? 1 : 0,
+    fontSize: 12.5,
     includeFontPadding: false,
   },
   saveBtn: {
     backgroundColor: colors.textPrimary,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    paddingVertical: 9,
+    paddingHorizontal: 16,
     borderRadius: 8,
   },
   saveBtnText: {
-    fontFamily: typography.fontBlack,
-    color: '#050507',
-    fontSize: 11,
-    letterSpacing: Platform.OS === 'ios' ? 1 : 0,
+    fontFamily: typography.fontBold,
+    color: '#09090C',
+    fontSize: 12.5,
     includeFontPadding: false,
   },
 });

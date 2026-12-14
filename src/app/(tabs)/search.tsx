@@ -533,14 +533,14 @@ export default function ExploreScreen() {
               <View style={styles.recentSectionHeader}>
                 <View style={styles.sectionTitleRow}>
                   <Ionicons name="time-outline" size={13} color={colors.accent} style={{ marginRight: 6 }} />
-                  <Text style={styles.recentSectionTitle}>RECENT SEARCHES</Text>
+                  <Text style={styles.recentSectionTitle}>Recent Searches</Text>
                 </View>
                 <TouchableOpacity
                   onPress={handleClearAllRecentSearches}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.clearAllText}>CLEAR ALL</Text>
+                  <Text style={styles.clearAllText}>Clear</Text>
                 </TouchableOpacity>
               </View>
 
@@ -573,7 +573,7 @@ export default function ExploreScreen() {
             <View style={styles.recentSectionHeader}>
               <View style={styles.sectionTitleRow}>
                 <Ionicons name="trending-up" size={13} color={colors.accent} style={{ marginRight: 6 }} />
-                <Text style={styles.recentSectionTitle}>POPULAR DISCOVERIES</Text>
+                <Text style={styles.recentSectionTitle}>Popular</Text>
               </View>
             </View>
 
@@ -909,15 +909,13 @@ const styles = StyleSheet.create({
   },
   recentSectionTitle: {
     fontFamily: typography.fontBold,
-    fontSize: 10.5,
-    letterSpacing: 1.2,
-    color: colors.textPrimary,
+    fontSize: 12.5,
+    color: colors.textSecondary,
   },
   clearAllText: {
-    fontFamily: typography.fontBold,
-    fontSize: 9.5,
-    letterSpacing: 0.8,
-    color: colors.accent,
+    fontFamily: typography.fontMedium,
+    fontSize: 12,
+    color: colors.textMuted,
   },
   recentChipsWrap: {
     flexDirection: 'row',

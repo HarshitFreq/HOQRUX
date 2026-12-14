@@ -146,7 +146,7 @@ export default function ListDetailScreen() {
             <View style={styles.metaHeaderRow}>
               <View style={styles.countBadge}>
                 <Text style={styles.countText}>
-                  {items.length} {items.length === 1 ? 'TITLE' : 'TITLES'}
+                  {items.length} {items.length === 1 ? 'title' : 'titles'}
                 </Text>
               </View>
 
@@ -155,8 +155,8 @@ export default function ListDetailScreen() {
                 activeOpacity={0.75}
                 onPress={() => router.push('/(tabs)/search')}
               >
-                <Ionicons name="add" size={12} color={colors.textPrimary} style={{ marginRight: 2 }} />
-                <Text style={styles.addTitlesText}>DISCOVER</Text>
+                <Ionicons name="add" size={13} color={colors.textPrimary} style={{ marginRight: 2 }} />
+                <Text style={styles.addTitlesText}>Add</Text>
               </TouchableOpacity>
             </View>
 
@@ -279,10 +279,9 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   countText: {
-    fontFamily: typography.fontBold,
-    fontSize: 9.5,
-    color: colors.textPrimary,
-    letterSpacing: Platform.OS === 'ios' ? 0.8 : 0,
+    fontFamily: typography.fontMedium,
+    fontSize: 11,
+    color: colors.textSecondary,
     includeFontPadding: false,
   },
   addTitlesBtn: {
@@ -291,15 +290,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
   },
   addTitlesText: {
     fontFamily: typography.fontBold,
-    fontSize: 9.5,
-    color: colors.textSecondary,
-    letterSpacing: 0.6,
+    fontSize: 11,
+    color: colors.textPrimary,
   },
   description: {
     fontFamily: typography.fontBody,

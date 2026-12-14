@@ -68,6 +68,14 @@
               "foregroundImage": "./assets/icons/icon-chrome-fg.png",
               "backgroundColor": "#141418"
             }
+          },
+          {
+            "name": "Limon",
+            "ios": "./assets/icons/icon-limon.png",
+            "android": {
+              "foregroundImage": "./assets/icons/icon-limon-fg.png",
+              "backgroundColor": "#09090C"
+            }
           }
         ]
       ]

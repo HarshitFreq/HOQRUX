@@ -151,7 +151,7 @@ export const FranchiseCollectionCard: React.FC<FranchiseCollectionCardProps> = (
                         allowFontScaling={true}
                         maxFontSizeMultiplier={1.2}
                       >
-                        COMING SOON
+                        Soon
                       </Text>
                     </View>
                   ) : (
@@ -184,7 +184,7 @@ export const FranchiseCollectionCard: React.FC<FranchiseCollectionCardProps> = (
                       allowFontScaling={true}
                       maxFontSizeMultiplier={1.2}
                     >
-                      CURRENT
+                      Current
                     </Text>
                   </View>
                 )}

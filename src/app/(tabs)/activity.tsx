@@ -10,7 +10,6 @@ import {
   Modal,
   Platform,
   useWindowDimensions,
-  LayoutAnimation,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -53,7 +52,7 @@ export default function ActivityScreen() {
     spoilerFreeMode,
     toggleSpoilerFreeMode,
   } = useTracking();
-  const [activeSegment, setActiveSegment] = useState<'history' | 'stats'>('history');
+  const [activeSheet, setActiveSheet] = useState<'history' | 'stats' | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [notificationsActive, setNotificationsActive] = useState(true);
   const [hapticsActive, setHapticsActive] = useState(feedback.isHapticsEnabled());
@@ -73,12 +72,9 @@ export default function ActivityScreen() {
     }, [refreshTracking])
   );
 
-  const switchSegment = useCallback((next: 'history' | 'stats') => {
+  const openSheet = useCallback((next: 'history' | 'stats') => {
     feedback.toggle();
-    if (Platform.OS !== 'web') {
-      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    }
-    setActiveSegment(next);
+    setActiveSheet(next);
   }, []);
 
   const handleToggleNotifications = async () => {
@@ -234,7 +230,7 @@ export default function ActivityScreen() {
         <View style={styles.metricsBar}>
           <TouchableOpacity
             style={styles.metricItem}
-            onPress={() => switchSegment('stats')}
+            onPress={() => openSheet('stats')}
             activeOpacity={0.7}
           >
             <Text style={styles.metricVal}>{stats.totalHoursWatched}h</Text>
@@ -261,7 +257,7 @@ export default function ActivityScreen() {
           <View style={styles.metricDivider} />
           <TouchableOpacity
             style={styles.metricItem}
-            onPress={() => switchSegment('history')}
+            onPress={() => openSheet('history')}
             activeOpacity={0.7}
           >
             <Text style={styles.metricVal}>{logCount}</Text>
@@ -269,30 +265,71 @@ export default function ActivityScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Clean 2-Tab Switcher (Diary | Stats) */}
-        <View style={styles.segmentContainer}>
+        {/* Vertical Profile Navigation Buttons */}
+        <View style={styles.profileMenuCard}>
           <TouchableOpacity
-            style={[styles.segmentBtn, activeSegment === 'history' && styles.segmentBtnActive]}
-            onPress={() => switchSegment('history')}
+            style={styles.profileMenuRow}
+            onPress={() => openSheet('history')}
             activeOpacity={0.7}
           >
-            <Text style={[styles.segmentText, activeSegment === 'history' && styles.segmentTextActive]}>
-              Diary
-            </Text>
+            <View style={styles.profileMenuLeft}>
+              <Ionicons name="book-outline" size={17} color={colors.textSecondary} />
+              <View>
+                <Text style={styles.profileMenuTitle}>Diary</Text>
+                <Text style={styles.profileMenuSub}>
+                  {logCount} {logCount === 1 ? 'entry' : 'entries'} logged
+                </Text>
+              </View>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
           </TouchableOpacity>
+
           <TouchableOpacity
-            style={[styles.segmentBtn, activeSegment === 'stats' && styles.segmentBtnActive]}
-            onPress={() => switchSegment('stats')}
+            style={[styles.profileMenuRow, styles.settingRowBorder]}
+            onPress={() => openSheet('stats')}
             activeOpacity={0.7}
           >
-            <Text style={[styles.segmentText, activeSegment === 'stats' && styles.segmentTextActive]}>
-              Stats
-            </Text>
+            <View style={styles.profileMenuLeft}>
+              <Ionicons name="stats-chart-outline" size={17} color={colors.textSecondary} />
+              <View>
+                <Text style={styles.profileMenuTitle}>Stats</Text>
+                <Text style={styles.profileMenuSub}>
+                  {stats.totalHoursWatched}h watched · {favoriteTitles.length} favorites
+                </Text>
+              </View>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
           </TouchableOpacity>
         </View>
 
-        {/* Segment 1: Virtualized Watch Diary */}
-        {activeSegment === 'history' && (
+        {/* Diary & Stats Sheet Modal */}
+        <Modal
+          visible={activeSheet !== null}
+          animationType="slide"
+          transparent={false}
+          onRequestClose={() => setActiveSheet(null)}
+        >
+          <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+            <AmbientBackground />
+            <View style={[styles.container, isDesktop && styles.containerDesktop]}>
+              <View style={styles.settingsModalHeader}>
+                <TouchableOpacity
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setActiveSheet(null);
+                  }}
+                  style={styles.settingsBackBtn}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
+                </TouchableOpacity>
+                <Text style={styles.settingsModalTitle}>
+                  {activeSheet === 'stats' ? 'Stats' : 'Diary'}
+                </Text>
+              </View>
+
+              {activeSheet === 'history' && (
           history.length === 0 ? (
             <View style={styles.emptyContainer}>
               <Text style={[styles.emptyTitle, { marginBottom: 14 }]}>Your Watch Diary is empty</Text>
@@ -410,7 +447,7 @@ export default function ActivityScreen() {
         )}
 
         {/* Segment 2: Minimal Viewing Ledger & Habits */}
-        {activeSegment === 'stats' && (
+        {activeSheet === 'stats' && (
           <ScrollView
             style={styles.scrollList}
             contentContainerStyle={styles.scrollContent}
@@ -526,6 +563,9 @@ export default function ActivityScreen() {
 
           </ScrollView>
         )}
+            </View>
+          </SafeAreaView>
+        </Modal>
 
         {/* Settings Modal Sheet (opened via top-right gear icon) */}
         <Modal
@@ -769,32 +809,37 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     letterSpacing: -0.2,
   },
-  segmentContainer: {
+  profileMenuCard: {
+    marginTop: 8,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
+  profileMenuRow: {
     flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderHairline,
-    marginBottom: 14,
-  },
-  segmentBtn: {
-    flex: 1,
-    paddingVertical: 10,
     alignItems: 'center',
-    justifyContent: 'center',
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 14,
   },
-  segmentBtnActive: {
-    borderBottomColor: colors.textPrimary,
+  profileMenuLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
-  segmentText: {
-    fontFamily: typography.fontMedium,
-    fontSize: 13,
-    color: colors.textMuted,
+  profileMenuTitle: {
+    fontFamily: typography.fontBold,
+    fontSize: 14,
+    color: colors.textPrimary,
     includeFontPadding: false,
   },
-  segmentTextActive: {
-    fontFamily: typography.fontBold,
-    color: colors.textPrimary,
+  profileMenuSub: {
+    fontFamily: typography.fontBody,
+    fontSize: 11.5,
+    color: colors.textMuted,
+    marginTop: 2,
   },
 
   logSubHeader: {

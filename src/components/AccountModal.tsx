@@ -201,7 +201,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ visible, onClose }) 
                     activeOpacity={0.7}
                   >
                     <Text style={[styles.segmentTabText, activeTab === 'signin' && styles.segmentTabTextActive]}>
-                      SIGN IN
+                      Sign In
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -214,7 +214,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ visible, onClose }) 
                     activeOpacity={0.7}
                   >
                     <Text style={[styles.segmentTabText, activeTab === 'signup' && styles.segmentTabTextActive]}>
-                      CREATE ACCOUNT
+                      Create Account
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -293,7 +293,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ visible, onClose }) 
                     <ActivityIndicator size="small" color={colors.void} />
                   ) : (
                     <Text style={styles.submitBtnText}>
-                      {activeTab === 'signin' ? 'SIGN IN' : 'CREATE ACCOUNT'}
+                      {activeTab === 'signin' ? 'Sign In' : 'Create Account'}
                     </Text>
                   )}
                 </TouchableOpacity>
