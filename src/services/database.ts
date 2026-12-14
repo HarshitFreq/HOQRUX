@@ -75,6 +75,16 @@ function getUserKey(userId: string, type: 'tracking' | 'watchlists' | 'history' 
   return `@hoqrux_u_${safeId}_${type}_v2`;
 }
 
+function getDeletedWatchlistsKey(userId: string): string {
+  const safeId = (userId || 'guest').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+  return `@hoqrux_u_${safeId}_deleted_lists_v2`;
+}
+
+function getDeletedHistoryKey(userId: string): string {
+  const safeId = (userId || 'guest').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+  return `@hoqrux_u_${safeId}_deleted_history_v2`;
+}
+
 function formatDbError(err: any): string {
   if (!err) return 'Unknown error';
   const msg = typeof err === 'string' ? err : err.message || '';
@@ -675,6 +685,43 @@ export const databaseService = {
   },
 
   /**
+   * Records a locally deleted history ID so offline deletes also propagate on next sync
+   */
+  async recordDeletedHistoryEntry(userId: string, historyId: string): Promise<void> {
+    if (!userId || userId === 'guest' || !historyId) return;
+    try {
+      const key = getDeletedHistoryKey(userId);
+      const raw = await AsyncStorage.getItem(key);
+      const existing: string[] = raw ? JSON.parse(raw) : [];
+      if (!existing.includes(historyId)) {
+        await AsyncStorage.setItem(key, JSON.stringify([...existing, historyId]));
+      }
+    } catch {
+      // Ignore
+    }
+  },
+
+  /**
+   * Clears all tracking, watchlists, and history from Supabase (keeps profile/account)
+   */
+  async clearAllUserDataFromCloud(userId: string): Promise<boolean> {
+    const supabase = supabaseService.getClient();
+    if (!supabase || !userId || userId === 'guest') return false;
+    const cloudUserId = toCloudUserId(userId);
+    try {
+      await Promise.all([
+        supabase.from('user_tracking').delete().eq('user_id', cloudUserId),
+        supabase.from('user_watchlists').delete().eq('user_id', cloudUserId),
+        supabase.from('user_history').delete().eq('user_id', cloudUserId),
+      ]);
+      return true;
+    } catch (err) {
+      console.warn('[Cloud Database] clearAllUserDataFromCloud failed:', err);
+      return false;
+    }
+  },
+
+  /**
    * Deletes a specific viewing history entry from Supabase
    */
   async deleteHistoryEntryFromCloud(userId: string, historyId: string): Promise<boolean> {
@@ -682,11 +729,25 @@ export const databaseService = {
     if (!supabase || !userId || userId === 'guest') return false;
     const cloudUserId = toCloudUserId(userId);
     try {
-      await supabase
+      const { error } = await supabase
         .from('user_history')
         .delete()
         .eq('user_id', cloudUserId)
         .eq('history_id', historyId);
+      if (error) {
+        console.warn(`[Cloud Database] deleteHistoryEntry failed:`, error);
+        return false;
+      }
+      try {
+        const key = getDeletedHistoryKey(userId);
+        const raw = await AsyncStorage.getItem(key);
+        if (raw) {
+          const remaining = (JSON.parse(raw) as string[]).filter((id) => id !== historyId);
+          await AsyncStorage.setItem(key, JSON.stringify(remaining));
+        }
+      } catch {
+        // Ignore
+      }
       return true;
     } catch (err) {
       console.warn(`[Cloud Database] deleteHistoryEntry failed:`, err);
@@ -734,6 +795,23 @@ export const databaseService = {
   },
 
   /**
+   * Records a locally deleted watchlist ID so offline deletes also propagate on next sync
+   */
+  async recordDeletedWatchlist(userId: string, listId: string): Promise<void> {
+    if (!userId || userId === 'guest' || !listId) return;
+    try {
+      const key = getDeletedWatchlistsKey(userId);
+      const raw = await AsyncStorage.getItem(key);
+      const existing: string[] = raw ? JSON.parse(raw) : [];
+      if (!existing.includes(listId)) {
+        await AsyncStorage.setItem(key, JSON.stringify([...existing, listId]));
+      }
+    } catch {
+      // Ignore
+    }
+  },
+
+  /**
    * Deletes a watchlist from Supabase
    */
   async deleteWatchlistFromCloud(userId: string, listId: string): Promise<boolean> {
@@ -741,11 +819,26 @@ export const databaseService = {
     if (!supabase || !userId || userId === 'guest') return false;
     const cloudUserId = toCloudUserId(userId);
     try {
-      await supabase
+      const { error } = await supabase
         .from('user_watchlists')
         .delete()
         .eq('user_id', cloudUserId)
         .eq('list_id', listId);
+      if (error) {
+        console.warn(`[Cloud Database] deleteWatchlist failed:`, error);
+        return false;
+      }
+      // Clear tombstone once confirmed deleted in cloud
+      try {
+        const key = getDeletedWatchlistsKey(userId);
+        const raw = await AsyncStorage.getItem(key);
+        if (raw) {
+          const remaining = (JSON.parse(raw) as string[]).filter((id) => id !== listId);
+          await AsyncStorage.setItem(key, JSON.stringify(remaining));
+        }
+      } catch {
+        // Ignore
+      }
       return true;
     } catch (err) {
       console.warn(`[Cloud Database] deleteWatchlist failed:`, err);
@@ -870,6 +963,39 @@ export const databaseService = {
     }
 
     try {
+      // 0. Flush any pending offline watchlist deletions before pulling remote state
+      const deletedKey = getDeletedWatchlistsKey(user.id);
+      let pendingDeletedIds: string[] = [];
+      try {
+        const rawDeleted = await AsyncStorage.getItem(deletedKey);
+        if (rawDeleted) {
+          pendingDeletedIds = JSON.parse(rawDeleted);
+        }
+      } catch {
+        // Ignore
+      }
+      if (pendingDeletedIds.length > 0) {
+        await Promise.all(
+          pendingDeletedIds.map((listId) => this.deleteWatchlistFromCloud(user.id, listId))
+        );
+      }
+
+      const deletedHistoryKey = getDeletedHistoryKey(user.id);
+      let pendingDeletedHistoryIds: string[] = [];
+      try {
+        const rawDeletedHistory = await AsyncStorage.getItem(deletedHistoryKey);
+        if (rawDeletedHistory) {
+          pendingDeletedHistoryIds = JSON.parse(rawDeletedHistory);
+        }
+      } catch {
+        // Ignore
+      }
+      if (pendingDeletedHistoryIds.length > 0) {
+        await Promise.all(
+          pendingDeletedHistoryIds.map((hId) => this.deleteHistoryEntryFromCloud(user.id, hId))
+        );
+      }
+
       // 1. Fetch current local state
       let activeTracking = await this.getUserTracking(user.id);
       let activeWatchlists = await this.getUserWatchlists(user.id);
@@ -908,12 +1034,22 @@ export const databaseService = {
             localListMap.set(rList.id, rList);
           } else {
             const localL = localListMap.get(rList.id)!;
-            const mergedIds = Array.from(new Set([...(localL.titleIds || []), ...(rList.titleIds || [])]));
-            localL.name = rList.name || localL.name;
-            localL.description = rList.description || localL.description;
-            localL.accentColor = rList.accentColor || localL.accentColor;
-            localL.titleIds = mergedIds;
-            localL.updatedAt = rList.updatedAt || localL.updatedAt;
+            const rTime = rList.updatedAt ? new Date(rList.updatedAt).getTime() : 0;
+            const lTime = localL.updatedAt ? new Date(localL.updatedAt).getTime() : 0;
+            if (rTime > lTime) {
+              localL.name = rList.name || localL.name;
+              localL.description = rList.description ?? localL.description;
+              localL.accentColor = rList.accentColor || localL.accentColor;
+              localL.titleIds = rList.titleIds || [];
+              localL.updatedAt = rList.updatedAt || localL.updatedAt;
+            } else if (rTime === lTime) {
+              const mergedIds = Array.from(new Set([...(localL.titleIds || []), ...(rList.titleIds || [])]));
+              localL.name = rList.name || localL.name;
+              localL.description = rList.description || localL.description;
+              localL.accentColor = rList.accentColor || localL.accentColor;
+              localL.titleIds = mergedIds;
+              localL.updatedAt = rList.updatedAt || localL.updatedAt;
+            }
           }
         }
         await this.saveUserWatchlists(user.id, activeWatchlists);

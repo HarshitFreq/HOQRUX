@@ -19,7 +19,6 @@ import { typography } from '../theme/typography';
 import { useAuth } from '../context/AuthContext';
 import { useTracking } from '../context/TrackingContext';
 
-const COLOR_EMERALD = '#10B981';
 const COLOR_CARDINAL = '#EF4444';
 
 interface AccountModalProps {
@@ -142,7 +141,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ visible, onClose }) 
               </Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
-              <Ionicons name="close" size={20} color={colors.textPrimary} />
+              <Ionicons name="close" size={18} color={colors.textPrimary} />
             </TouchableOpacity>
           </View>
 
@@ -182,8 +181,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({ visible, onClose }) 
 
                 {/* Sign Out Button */}
                 <TouchableOpacity style={styles.logoutBtn} onPress={handleSignOut} activeOpacity={0.7}>
-                  <Ionicons name="log-out-outline" size={15} color={COLOR_CARDINAL} style={{ marginRight: 8 }} />
-                  <Text style={styles.logoutBtnText}>SIGN OUT</Text>
+                  <Ionicons name="log-out-outline" size={16} color={COLOR_CARDINAL} style={{ marginRight: 8 }} />
+                  <Text style={styles.logoutBtnText}>Sign Out</Text>
                 </TouchableOpacity>
               </View>
             ) : (
@@ -229,21 +228,21 @@ export const AccountModal: React.FC<AccountModalProps> = ({ visible, onClose }) 
                 {/* Username Input (Only on Sign Up) */}
                 {activeTab === 'signup' && (
                   <View style={styles.inputGroup}>
-                    <Text style={styles.inputLabel}>USERNAME</Text>
+                    <Text style={styles.inputLabel}>Username</Text>
                     <TextInput
                       style={styles.input}
-                      placeholder="e.g. CINEMABUFF"
+                      placeholder="e.g. cinemabuff"
                       placeholderTextColor={colors.textMuted}
                       value={username}
                       onChangeText={setUsername}
-                      autoCapitalize="characters"
+                      autoCapitalize="none"
                     />
                   </View>
                 )}
 
                 {/* Email Input */}
                 <View style={styles.inputGroup}>
-                  <Text style={styles.inputLabel}>EMAIL ADDRESS</Text>
+                  <Text style={styles.inputLabel}>Email</Text>
                   <TextInput
                     style={styles.input}
                     placeholder="you@domain.com"
@@ -258,7 +257,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ visible, onClose }) 
 
                 {/* Password Input with Visibility Toggle */}
                 <View style={styles.inputGroup}>
-                  <Text style={styles.inputLabel}>PASSWORD</Text>
+                  <Text style={styles.inputLabel}>Password</Text>
                   <View style={styles.passwordRow}>
                     <TextInput
                       style={styles.passwordInput}
@@ -290,7 +289,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ visible, onClose }) 
                   disabled={isSubmitting}
                 >
                   {isSubmitting ? (
-                    <ActivityIndicator size="small" color={colors.void} />
+                    <ActivityIndicator size="small" color="#09090C" />
                   ) : (
                     <Text style={styles.submitBtnText}>
                       {activeTab === 'signin' ? 'Sign In' : 'Create Account'}
@@ -300,18 +299,13 @@ export const AccountModal: React.FC<AccountModalProps> = ({ visible, onClose }) 
 
                 {/* Feature Highlights Card */}
                 <View style={styles.featuresCard}>
-                  <Text style={styles.featuresTitle}>Cloud Sync</Text>
                   <View style={styles.featureItem}>
-                    <Ionicons name="checkmark-sharp" size={14} color={COLOR_EMERALD} style={{ marginRight: 8 }} />
+                    <Ionicons name="checkmark-circle-outline" size={15} color={colors.brandAccent} style={{ marginRight: 8 }} />
                     <Text style={styles.featureText}>Automatic cross-device cloud sync</Text>
                   </View>
                   <View style={styles.featureItem}>
-                    <Ionicons name="checkmark-sharp" size={14} color={COLOR_EMERALD} style={{ marginRight: 8 }} />
-                    <Text style={styles.featureText}>Safe offline backup for all watchlists</Text>
-                  </View>
-                  <View style={styles.featureItem}>
-                    <Ionicons name="checkmark-sharp" size={14} color={COLOR_EMERALD} style={{ marginRight: 8 }} />
-                    <Text style={styles.featureText}>Existing local titles migrate automatically</Text>
+                    <Ionicons name="checkmark-circle-outline" size={15} color={colors.brandAccent} style={{ marginRight: 8 }} />
+                    <Text style={styles.featureText}>Safe backup for all watchlists & logs</Text>
                   </View>
                 </View>
               </View>
@@ -348,39 +342,45 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 18,
     paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderColor: '#181824',
   },
   headerTitle: {
     color: colors.textPrimary,
     fontFamily: typography.fontBold,
-    fontSize: 17,
-    letterSpacing: -0.2,
+    fontSize: 18,
+    letterSpacing: -0.3,
   },
   headerSubtitle: {
     color: colors.textMuted,
     fontFamily: typography.fontBody,
-    fontSize: 11.5,
+    fontSize: 12,
     marginTop: 2,
   },
   closeBtn: {
-    padding: 6,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   scrollArea: {
     paddingHorizontal: 20,
-    paddingTop: 16,
+    paddingTop: 4,
   },
 
   // Authenticated Profile Styles
   authenticatedBox: {
-    gap: 16,
+    gap: 14,
   },
   userCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0D0D14',
+    backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
-    borderColor: '#22222E',
+    borderColor: colors.border,
+    borderRadius: 14,
     padding: 16,
   },
   avatar: {
@@ -435,9 +435,10 @@ const styles = StyleSheet.create({
   metricsBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0D0D14',
+    backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
-    borderColor: '#22222E',
+    borderColor: colors.border,
+    borderRadius: 14,
     paddingVertical: 14,
   },
   metricItem: {
@@ -459,7 +460,7 @@ const styles = StyleSheet.create({
   metricDivider: {
     width: 1,
     height: 24,
-    backgroundColor: '#22222E',
+    backgroundColor: colors.border,
   },
 
   // Sync Button
@@ -467,16 +468,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#10101A',
+    backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
-    borderColor: colors.accent,
+    borderColor: colors.border,
+    borderRadius: 999,
     paddingVertical: 14,
   },
   syncBtnText: {
-    color: colors.accent,
+    color: colors.textPrimary,
     fontFamily: typography.fontBold,
-    fontSize: 12,
-    letterSpacing: 1.2,
+    fontSize: 13,
   },
 
   // Logout Button
@@ -484,46 +485,47 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#14080A',
+    backgroundColor: 'rgba(239, 68, 68, 0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.4)',
-    paddingVertical: 13,
+    borderColor: 'rgba(239, 68, 68, 0.28)',
+    borderRadius: 999,
+    height: 46,
   },
   logoutBtnText: {
     color: COLOR_CARDINAL,
     fontFamily: typography.fontBold,
-    fontSize: 11,
-    letterSpacing: 1,
+    fontSize: 13,
   },
 
   // Unauthenticated / Login Form Styles
   unauthBox: {
-    gap: 16,
+    gap: 14,
   },
   segmentRow: {
     flexDirection: 'row',
-    backgroundColor: '#0D0D14',
+    backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
-    borderColor: '#22222E',
+    borderColor: colors.border,
+    borderRadius: 999,
+    padding: 3,
+    gap: 2,
   },
   segmentTab: {
     flex: 1,
-    paddingVertical: 12,
+    paddingVertical: 9,
+    borderRadius: 999,
     alignItems: 'center',
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
   },
   segmentTabActive: {
-    backgroundColor: '#151522',
-    borderBottomColor: colors.accent,
+    backgroundColor: colors.surface,
   },
   segmentTabText: {
     color: colors.textMuted,
-    fontFamily: typography.fontBold,
-    fontSize: 11,
-    letterSpacing: 1,
+    fontFamily: typography.fontMedium,
+    fontSize: 12.5,
   },
   segmentTabTextActive: {
+    fontFamily: typography.fontBold,
     color: colors.textPrimary,
   },
   errorBanner: {
@@ -531,7 +533,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: 'rgba(239, 68, 68, 0.1)',
     borderWidth: 1,
-    borderColor: COLOR_CARDINAL,
+    borderColor: 'rgba(239, 68, 68, 0.35)',
+    borderRadius: 12,
     padding: 10,
   },
   errorText: {
@@ -545,15 +548,14 @@ const styles = StyleSheet.create({
   },
   inputLabel: {
     color: colors.textSecondary,
-    fontFamily: typography.fontBold,
-    fontSize: 10,
-    letterSpacing: 1,
+    fontFamily: typography.fontSemiBold,
+    fontSize: 12,
   },
   input: {
-    backgroundColor: '#0D0D14',
+    backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
-    borderColor: '#22222E',
-    borderRadius: 8,
+    borderColor: colors.border,
+    borderRadius: 12,
     color: colors.textPrimary,
     fontFamily: typography.fontBody,
     fontSize: 14,
@@ -563,10 +565,10 @@ const styles = StyleSheet.create({
   passwordRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0D0D14',
+    backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
-    borderColor: '#22222E',
-    borderRadius: 8,
+    borderColor: colors.border,
+    borderRadius: 12,
   },
   passwordInput: {
     flex: 1,
@@ -581,8 +583,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   submitBtn: {
-    backgroundColor: colors.accent,
-    paddingVertical: 14,
+    backgroundColor: colors.brandAccent,
+    height: 48,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 4,
@@ -591,18 +594,18 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   submitBtnText: {
-    color: colors.accentContrast,
-    fontFamily: typography.fontBlack,
-    fontSize: 12,
-    letterSpacing: 1.5,
+    color: '#09090C',
+    fontFamily: typography.fontBold,
+    fontSize: 14,
   },
   featuresCard: {
-    backgroundColor: '#0D0D14',
+    backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
-    borderColor: '#22222E',
+    borderColor: colors.border,
+    borderRadius: 14,
     padding: 14,
     gap: 8,
-    marginTop: 6,
+    marginTop: 2,
   },
   featuresTitle: {
     color: colors.textMuted,

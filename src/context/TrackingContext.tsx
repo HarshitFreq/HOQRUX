@@ -139,6 +139,10 @@ export const TrackingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         databaseService.pushTitleTrackingToCloud(userId, titleId, nextTracking[titleId]).catch((err) => {
           console.warn('[TrackingContext] Background title tracking push error:', err);
         });
+      } else if (titleId && !nextTracking[titleId]) {
+        databaseService.deleteTitleTrackingFromCloud(userId, titleId).catch((err) => {
+          console.warn('[TrackingContext] Background title tracking delete error:', err);
+        });
       } else {
         databaseService.pushAllToCloud(userId, nextTracking, watchlists, history, {
           email: user.email,
@@ -148,15 +152,33 @@ export const TrackingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [userId, user.isGuest, watchlists, history, user.email, user.username]);
 
-  const persistWatchlists = useCallback(async (nextLists: Watchlist[]) => {
+  const persistWatchlists = useCallback(async (
+    nextLists: Watchlist[],
+    deletedListId?: string,
+    changedListId?: string
+  ) => {
     await databaseService.saveUserWatchlists(userId, nextLists);
     if (!user.isGuest) {
-      databaseService.pushAllToCloud(userId, tracking, nextLists, history, {
-        email: user.email,
-        username: user.username,
-      }).catch((err) => {
-        console.warn('[TrackingContext] Background watchlists push error:', err);
-      });
+      if (deletedListId) {
+        await databaseService.recordDeletedWatchlist(userId, deletedListId);
+        await databaseService.deleteWatchlistFromCloud(userId, deletedListId).catch((err) => {
+          console.warn('[TrackingContext] Watchlist cloud delete error:', err);
+        });
+      } else if (changedListId) {
+        const changedList = nextLists.find((l) => l.id === changedListId);
+        if (changedList) {
+          databaseService.pushWatchlistToCloud(userId, changedList).catch((err) => {
+            console.warn('[TrackingContext] Background watchlist push error:', err);
+          });
+        }
+      } else {
+        databaseService.pushAllToCloud(userId, tracking, nextLists, history, {
+          email: user.email,
+          username: user.username,
+        }).catch((err) => {
+          console.warn('[TrackingContext] Background watchlists push error:', err);
+        });
+      }
     }
   }, [userId, user.isGuest, tracking, history, user.email, user.username]);
 
@@ -164,9 +186,10 @@ export const TrackingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     await databaseService.saveUserHistory(userId, nextHistory);
     if (!user.isGuest) {
       if (deletedHistoryId) {
-        databaseService.deleteHistoryEntryFromCloud(userId, deletedHistoryId).catch(() => {});
+        await databaseService.recordDeletedHistoryEntry(userId, deletedHistoryId);
+        await databaseService.deleteHistoryEntryFromCloud(userId, deletedHistoryId).catch(() => {});
       } else if (nextHistory.length === 0) {
-        databaseService.clearHistoryFromCloud(userId).catch(() => {});
+        await databaseService.clearHistoryFromCloud(userId).catch(() => {});
       } else if (nextHistory[0]) {
         databaseService.pushHistoryEntryToCloud(userId, nextHistory[0]).catch(() => {});
       }
@@ -832,14 +855,14 @@ export const TrackingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
     const next = [...watchlists, newList];
     setWatchlists(next);
-    await persistWatchlists(next);
+    await persistWatchlists(next, undefined, newList.id);
     return newList;
   }, [watchlists, persistWatchlists]);
 
   const deleteWatchlist = useCallback(async (listId: string) => {
     const next = watchlists.filter(l => l.id !== listId);
     setWatchlists(next);
-    await persistWatchlists(next);
+    await persistWatchlists(next, listId);
   }, [watchlists, persistWatchlists]);
 
   const toggleTitleInWatchlist = useCallback(async (listId: string, titleId: string, mediaItem?: MediaItem) => {
@@ -873,7 +896,7 @@ export const TrackingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     setWatchlists(nextLists);
-    await persistWatchlists(nextLists);
+    await persistWatchlists(nextLists, undefined, targetStatus ? undefined : listId);
 
     if (targetStatus) {
       const nowIso = new Date().toISOString();
@@ -926,10 +949,13 @@ export const TrackingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const clearAllActivity = useCallback(async () => {
     await databaseService.clearUserData(userId);
+    if (!user.isGuest) {
+      await databaseService.clearAllUserDataFromCloud(userId);
+    }
     setTracking({});
     setWatchlists(DEFAULT_SYSTEM_WATCHLISTS.map((list) => ({ ...list, titleIds: [] })));
     setHistory([]);
-  }, [userId]);
+  }, [userId, user.isGuest]);
 
   const removeHistoryItem = useCallback(async (historyId: string) => {
     const next = history.filter(h => h.id !== historyId);
