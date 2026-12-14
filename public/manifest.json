@@ -1,6 +1,6 @@
 {
-  "short_name": "Hoqrux",
-  "name": "Hoqrux",
+  "short_name": "limon",
+  "name": "limon",
   "description": "Personal Media Radar, Film Tracker & Broadcast Airing Calendar",
   "icons": [
     {
@@ -16,8 +16,8 @@
     }
   ],
   "start_url": "/",
-  "background_color": "#050507",
-  "theme_color": "#050507",
+  "background_color": "#09090C",
+  "theme_color": "#09090C",
   "display": "standalone",
   "orientation": "portrait",
   "scope": "/"

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hoqrux-pwa-v2';
+const CACHE_NAME = 'limon-pwa-v3';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
