@@ -7,7 +7,6 @@ import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { useTracking } from '../context/TrackingContext';
 import { useQuickActions } from '../context/QuickActionContext';
-import { isConcertFilm } from '../utils/mediaClassification';
 
 interface PosterCardProps {
   item: MediaItem;
@@ -174,25 +173,16 @@ export const PosterCard: React.FC<PosterCardProps> = memo(({
           </Text>
           <View style={styles.metaRow}>
             <Text
-              style={styles.year}
+              style={styles.metaText}
               allowFontScaling={true}
               maxFontSizeMultiplier={1.2}
             >
-              {item.releaseYear}
-            </Text>
-            <Text style={styles.slash}>/</Text>
-            <Text
-              style={styles.type}
-              allowFontScaling={true}
-              maxFontSizeMultiplier={1.2}
-            >
-              {isConcertFilm(item)
-                ? 'CONCERT'
-                : item.type === 'tv'
-                ? 'SERIES'
+              {item.releaseYear} ·{' '}
+              {item.type === 'tv'
+                ? 'Series'
                 : item.type === 'anime'
-                ? 'ANIME'
-                : 'FILM'}
+                ? 'Anime'
+                : 'Film'}
             </Text>
           </View>
         </View>
@@ -210,7 +200,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   imageContainer: {
-    borderRadius: 4,
+    borderRadius: 12,
     overflow: 'hidden',
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
@@ -299,36 +289,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   info: {
-    marginTop: 6,
+    marginTop: 8,
+    paddingHorizontal: 2,
   },
   title: {
     color: colors.textPrimary,
-    fontSize: 11,
-    fontWeight: '700',
-    fontFamily: typography.fontBold,
-    letterSpacing: -0.2,
+    fontSize: 11.5,
+    fontFamily: typography.fontSemiBold,
+    includeFontPadding: false,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 2,
+    marginTop: 1.5,
   },
-  year: {
-    color: colors.textSecondary,
-    fontSize: 9.5,
-    fontFamily: typography.fontMedium,
-  },
-  slash: {
+  metaText: {
     color: colors.textMuted,
-    marginHorizontal: 4,
-    fontSize: 9,
-    fontWeight: '600',
-  },
-  type: {
-    color: colors.textMuted,
-    fontSize: 8.5,
-    fontFamily: typography.fontSemiBold,
-    letterSpacing: Platform.OS === 'ios' ? 0.8 : 0,
-    includeFontPadding: false,
+    fontSize: 10,
+    fontFamily: typography.fontBody,
   },
 });

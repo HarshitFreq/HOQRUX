@@ -90,15 +90,17 @@ export const ContinueWatchingShelf: React.FC<ContinueWatchingShelfProps> = memo(
           allowFontScaling={true}
           maxFontSizeMultiplier={1.25}
         >
-          Queue
+          Up Next
         </Text>
-        <Text
-          style={styles.countText}
-          allowFontScaling={true}
-          maxFontSizeMultiplier={1.2}
-        >
-          {ongoingItems.length} {ongoingItems.length === 1 ? 'TITLE' : 'TITLES'}
-        </Text>
+        <View style={styles.countPill}>
+          <Text
+            style={styles.countText}
+            allowFontScaling={true}
+            maxFontSizeMultiplier={1.2}
+          >
+            {ongoingItems.length}
+          </Text>
+        </View>
       </View>
 
       <ScrollView
@@ -244,45 +246,45 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 10,
     paddingHorizontal: 16,
-    paddingBottom: 7,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderHairline,
-  },
-  titleGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
   },
   sectionTitle: {
     fontFamily: typography.fontBold,
-    fontSize: 15.5,
+    fontSize: 16,
     letterSpacing: -0.2,
     color: colors.textPrimary,
     includeFontPadding: false,
   },
+  countPill: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
   countText: {
     fontFamily: typography.fontMedium,
-    fontSize: 9.5,
-    color: colors.textMuted,
-    letterSpacing: Platform.OS === 'ios' ? 0.5 : 0,
+    fontSize: 11,
+    color: colors.textSecondary,
     includeFontPadding: false,
   },
   shelfScrollContent: {
     paddingHorizontal: 16,
   },
   landscapeCard: {
-    width: 196,
-    marginRight: 10,
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: 10,
+    width: 220,
+    marginRight: 12,
+    backgroundColor: colors.surface,
+    borderRadius: 14,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: colors.border,
   },
   backdropWrapper: {
-    width: 196,
-    height: 110.25, // Exact 16:9 ratio
+    width: 220,
+    height: 123.75, // Exact 16:9 ratio
     backgroundColor: colors.surface,
     position: 'relative',
     overflow: 'hidden',
@@ -357,46 +359,44 @@ const styles = StyleSheet.create({
   },
   progressFill: {
     height: '100%',
-    backgroundColor: colors.accentSoft,
+    backgroundColor: colors.brandAccent,
   },
   cardDetails: {
-    paddingHorizontal: 8,
-    paddingVertical: 7,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: colors.surface,
   },
   cardTextCol: {
     flex: 1,
-    marginRight: 6,
+    marginRight: 8,
   },
   itemTitle: {
-    fontFamily: typography.fontBold,
-    fontSize: 11,
+    fontFamily: typography.fontSemiBold,
+    fontSize: 11.5,
     color: colors.textPrimary,
-    letterSpacing: Platform.OS === 'ios' ? 0.2 : 0,
     includeFontPadding: false,
   },
   markWatchedButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.accentSoftBg,
+    backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
-    borderColor: colors.accentSoftBorder,
-    paddingHorizontal: 8,
+    borderColor: colors.border,
+    paddingHorizontal: 9,
     paddingVertical: 5,
-    borderRadius: 8,
+    borderRadius: 999,
   },
   markWatchedButtonDone: {
-    backgroundColor: colors.accentSoftBg,
-    borderColor: colors.accentSoftBorder,
+    backgroundColor: colors.accentSubtle,
+    borderColor: colors.accentBorder,
   },
   markWatchedText: {
     fontFamily: typography.fontBold,
-    fontSize: 9,
-    color: colors.accentSoft,
-    letterSpacing: Platform.OS === 'ios' ? 0.5 : 0,
+    fontSize: 10,
+    color: colors.textPrimary,
     marginLeft: 3,
     includeFontPadding: false,
   },

@@ -184,8 +184,14 @@ export const databaseService = {
       // 3. Delete from Supabase cloud if connected and user is not guest
       const supabase = supabaseService.getClient();
       if (supabase && userId !== 'guest') {
+        const cloudUserId = toCloudUserId(userId);
         try {
-          await supabase.from('user_tracking').delete().eq('user_id', userId);
+          await Promise.all([
+            supabase.from('user_tracking').delete().eq('user_id', cloudUserId),
+            supabase.from('user_watchlists').delete().eq('user_id', cloudUserId),
+            supabase.from('user_history').delete().eq('user_id', cloudUserId),
+            supabase.from('profiles').delete().eq('id', cloudUserId),
+          ]);
         } catch (e) {
           console.warn('[Database] Cloud delete error:', e);
         }

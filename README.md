@@ -1,8 +1,8 @@
-# Hoqrux — Film & TV Tracker App
+# limon — Film, Series & Anime Tracker
 
-A clean, dark-mode app for tracking movies, TV series, and anime, plus finding what to watch next.
+A minimal, low-glare dark-mode app for tracking movies, TV series, and anime, plus discovering what to watch next.
 
-I built Hoqrux because most tracking apps feel cluttered with social feeds, ads, and noise. This is just a fast, pitch-black space to log episodes, keep watchlists, check when new seasons air, and write quick notes for yourself.
+Built to stay calm and clutter-free—no social feeds, no ads, no noise. Log episodes, manage watchlists, follow upcoming episode air dates for the shows you're watching, and keep private notes for yourself.
 
 Works on iOS, Android, and the web (as an installable PWA).
 
@@ -10,10 +10,11 @@ Works on iOS, Android, and the web (as an installable PWA).
 
 ## What it does
 
-- **Track what you watch**: Mark movies as watched, log TV/anime episode by episode, and see season progress at a glance.
-- **Release radar**: Check upcoming episode air dates and countdowns for the shows you follow.
-- **Recommendations & search**: Browse by genre, check TMDB and IMDb ratings side by side, and see where titles are streaming.
-- **Watchlists & notes**: Organize titles into Watching, Want to Watch, Completed, or your own custom lists, with private notes that stay yours.
+- **Now**: Your personal home feed with **Release Radar** for tracked shows, your **Queue**, **Top 10 Charts** (Global, Regional, and streaming platforms), **Today's Pick**, and **More like...** recommendations.
+- **Explore**: Search films, series, and anime, or browse with the **Filters** sheet (Category, Genre, Sort, Streaming service, Decade, Runtime, and Minimum rating).
+- **Title Details**: View overview, cast, franchise timelines, streaming availability, personal ratings, private notes, and episode-by-episode progress tracking.
+- **Watchlists**: Organize titles into Watching, Want to Watch, Completed, or custom lists.
+- **Profile & Settings**: View your **Diary**, **Stats** (watch time, favorites, top genres), switch custom **App Icons** (`Obsidian`, `Alabaster`, `Chrome`, `Limon`), and toggle Spoiler-Free mode or Release Radar alerts.
 - **Local-first with optional sync**: Everything saves locally on your device right away, and syncs to Supabase in the background if you sign in.
 
 ---
@@ -24,7 +25,7 @@ Works on iOS, Android, and the web (as an installable PWA).
 - **Language**: TypeScript
 - **Local storage**: AsyncStorage
 - **Cloud sync & auth**: Supabase (Postgres + RLS)
-- **Movie & TV data**: TMDB API
+- **Movie, TV & anime data**: TMDB API + AniList
 
 ---
 
@@ -32,13 +33,13 @@ Works on iOS, Android, and the web (as an installable PWA).
 
 ```text
 src/
-├── app/                 # Screens and tabs (Now, Explore, Lists, Profile, Welcome, Radar)
+├── app/                 # Screens and tabs (Now, Explore, Watchlists, Profile, Radar, List, Title)
 │   ├── (tabs)/          # Main bottom/floating tab screens
 │   └── title/[id].tsx   # Title details, episode tracker, ratings & notes
-├── components/          # Shared UI components
-├── context/             # Auth and tracking state
-├── services/            # TMDB client, local storage, Supabase sync & schema.sql
-└── theme/               # Colors and fonts
+├── components/          # Shared UI components & modals
+├── context/             # Auth, tracking, quick actions & alerts state
+├── services/            # TMDB/AniList clients, Release Radar, local storage, Supabase sync & schema.sql
+└── theme/               # Colors and typography (Plus Jakarta Sans, Grand Hotel, Asimovian)
 ```
 
 ---

@@ -6,7 +6,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  Platform,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -231,21 +230,18 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(5, 5, 7, 0.82)',
-    justifyContent: 'flex-end',
+    justifyContent: 'center',
     alignItems: 'center',
+    paddingHorizontal: 20,
   },
   sheet: {
     width: '100%',
-    maxWidth: 480,
+    maxWidth: 420,
     backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
+    borderWidth: 1,
     borderColor: colors.borderLight,
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 6,
+    borderRadius: 18,
     padding: 18,
-    paddingBottom: Platform.OS === 'ios' ? 32 : 22,
   },
   header: {
     flexDirection: 'row',

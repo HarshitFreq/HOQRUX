@@ -92,6 +92,7 @@ export default function NowScreen() {
     seedTitle: string;
     items: MediaItem[];
   } | null>(null);
+  const [seedIndex, setSeedIndex] = useState(0);
 
   const trackedTvIdsKey = useMemo(() => {
     return Object.entries(tracking || {})
@@ -229,20 +230,26 @@ export default function NowScreen() {
     return resolved;
   }, [tracking, watchlists, resolveMediaItem, getShowProgress]);
 
-  // Pick highest-rated or recently completed item for "Because you liked..." shelf
-  const seedRecommendationItem = useMemo(() => {
+  // Gather highest-rated or recently completed items for "More like..." shelf
+  const seedCandidates = useMemo(() => {
     const candidates = Object.values(tracking || {})
       .filter((tr) => (tr.rating && tr.rating >= 4) || tr.status === 'completed')
       .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
 
+    const resolved: MediaItem[] = [];
+    const seen = new Set<string>();
     for (const tr of candidates) {
       const item = resolveMediaItem(tr.titleId);
-      if (item && item.tmdbId) {
-        return item;
+      if (item && item.tmdbId && !seen.has(item.id)) {
+        seen.add(item.id);
+        resolved.push(item);
       }
     }
-    return null;
+    return resolved;
   }, [tracking, resolveMediaItem]);
+
+  const seedRecommendationItem =
+    seedCandidates.length > 0 ? seedCandidates[seedIndex % seedCandidates.length] : null;
 
   useEffect(() => {
     let active = true;
@@ -310,6 +317,19 @@ export default function NowScreen() {
                   <Text style={styles.recShelfTitle} numberOfLines={1}>
                     More like {becauseYouLiked.seedTitle}
                   </Text>
+                  {seedCandidates.length > 1 && (
+                    <TouchableOpacity
+                      style={styles.recShuffleBtn}
+                      activeOpacity={0.75}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        setSeedIndex((prev) => prev + 1);
+                      }}
+                      accessibilityLabel="Switch recommendation seed"
+                    >
+                      <Ionicons name="shuffle-outline" size={14} color={colors.textSecondary} />
+                    </TouchableOpacity>
+                  )}
                 </View>
                 <ScrollView
                   horizontal
@@ -352,11 +372,10 @@ export default function NowScreen() {
                       router.push({ pathname: '/title/[id]', params: { id: ep.showId } });
                     }}
                   >
-                    <View style={styles.scheduleDateCol}>
+                    <View style={styles.scheduleDatePill}>
                       <Text style={styles.scheduleDay}>{day}</Text>
                       <Text style={styles.scheduleMonth}>{month}</Text>
                     </View>
-                    <View style={styles.scheduleDivider} />
                     <View style={styles.scheduleInfo}>
                       <Text style={styles.scheduleTitle} numberOfLines={1}>
                         {ep.showTitle}
@@ -368,7 +387,9 @@ export default function NowScreen() {
                         {ep.episodeTitle ? ` · ${ep.episodeTitle}` : ''}
                       </Text>
                     </View>
-                    <Text style={styles.radarCountdownLabel}>{ep.countdownLabel}</Text>
+                    <View style={styles.radarCountdownPill}>
+                      <Text style={styles.radarCountdownLabel}>{ep.countdownLabel}</Text>
+                    </View>
                     <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
                   </TouchableOpacity>
                 );
@@ -395,7 +416,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   contentContainer: {
-    paddingBottom: Platform.OS === 'web' ? 84 : 24,
+    paddingBottom: 96,
     paddingTop: 0,
   },
   contentContainerDesktop: {
@@ -540,20 +561,27 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
     marginHorizontal: 16,
-    borderRadius: 10,
-    gap: 8,
+    borderRadius: 14,
+    gap: 10,
   },
-  scheduleDateCol: {
+  scheduleDatePill: {
     alignItems: 'center',
-    width: 28,
+    justifyContent: 'center',
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   scheduleDay: {
     fontFamily: typography.fontBrand,
-    fontSize: 14,
+    fontSize: 15,
     color: colors.textPrimary,
+    includeFontPadding: false,
   },
   scheduleMonth: {
     fontFamily: typography.fontBold,
@@ -562,30 +590,33 @@ const styles = StyleSheet.create({
     letterSpacing: Platform.OS === 'ios' ? 0.6 : 0,
     includeFontPadding: false,
   },
-  scheduleDivider: {
-    width: 1,
-    height: 24,
-    backgroundColor: colors.borderHairline,
-    marginHorizontal: 4,
-  },
   scheduleInfo: {
     flex: 1,
   },
   scheduleTitle: {
     fontFamily: typography.fontBold,
-    fontSize: 13,
+    fontSize: 13.5,
     color: colors.textPrimary,
-    marginBottom: 1,
+    marginBottom: 1.5,
   },
   scheduleSub: {
     fontFamily: typography.fontBody,
-    fontSize: 10.5,
+    fontSize: 11,
     color: colors.textMuted,
   },
+  radarCountdownPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   radarCountdownLabel: {
-    fontFamily: typography.fontMedium,
+    fontFamily: typography.fontSemiBold,
     fontSize: 10.5,
     color: colors.textSecondary,
+    includeFontPadding: false,
   },
   radarBannerBox: {
     marginHorizontal: 16,
@@ -635,17 +666,29 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   recShelfHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 16,
     marginBottom: 12,
-    paddingBottom: 7,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderHairline,
+    gap: 10,
   },
   recShelfTitle: {
+    flex: 1,
     fontFamily: typography.fontBold,
-    fontSize: 15.5,
+    fontSize: 16,
     letterSpacing: -0.2,
     color: colors.textPrimary,
+  },
+  recShuffleBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   recScrollContent: {
     paddingHorizontal: 16,

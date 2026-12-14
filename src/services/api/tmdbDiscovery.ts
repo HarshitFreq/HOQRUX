@@ -12,6 +12,7 @@
  * 5. Regional Support: Appends &region=IN for Indian theatrical releases (or user custom region).
  */
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MediaItem } from '../types';
 import { tmdbService } from '../tmdb';
 import { INITIAL_MEDIA_ITEMS } from '../mockData';
@@ -157,6 +158,28 @@ export function setCachedDiscovery(region: string, data: HomeDiscoveryData): voi
       // Ignore quota restrictions
     }
   }
+
+  // 3. AsyncStorage (native & persistent PWA cold-start cache)
+  AsyncStorage.setItem(`@hoqrux_${cacheKey}`, JSON.stringify(record)).catch(() => {});
+}
+
+/**
+ * Loads persisted discovery cache from AsyncStorage (stale-while-revalidate up to 24h)
+ */
+export async function getPersistedDiscovery(region = 'IN'): Promise<HomeDiscoveryData | null> {
+  const cacheKey = getDiscoveryCacheKey(region);
+  try {
+    const raw = await AsyncStorage.getItem(`@hoqrux_${cacheKey}`);
+    if (!raw) return null;
+    const record: CacheRecord = JSON.parse(raw);
+    if (record?.data && Date.now() - record.timestamp < 24 * 60 * 60 * 1000) {
+      memoryDiscoveryCache.set(cacheKey, record);
+      return record.data;
+    }
+  } catch {
+    // Ignore parse/storage errors
+  }
+  return null;
 }
 
 /**
@@ -172,6 +195,7 @@ export function clearDiscoveryCache(region = 'IN'): void {
       // Ignore
     }
   }
+  AsyncStorage.removeItem(`@hoqrux_${cacheKey}`).catch(() => {});
 }
 
 /**

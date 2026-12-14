@@ -868,7 +868,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: Platform.OS === 'web' ? 84 : 24,
+    paddingBottom: 96,
   },
   emptyContainer: {
     alignItems: 'center',

@@ -69,22 +69,24 @@ export const CategoryTabs: React.FC<CategoryTabsProps> = memo(({
         </View>
       </View>
 
-      <View style={[styles.tabsRow, isDesktop && styles.desktopCenter]}>
-        {CATEGORIES.map((tab) => {
-          const isActive = selectedCategory === tab.id;
-          return (
-            <TouchableOpacity
-              key={tab.id}
-              activeOpacity={0.8}
-              onPress={() => handleTabPress(tab.id)}
-              style={[styles.tabItem, isActive && styles.tabItemActive]}
-            >
-              <Text style={[styles.tabText, isActive && styles.tabTextActive]}>
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+      <View style={[styles.tabsWrapper, isDesktop && styles.desktopCenter]}>
+        <View style={styles.tabsRow}>
+          {CATEGORIES.map((tab) => {
+            const isActive = selectedCategory === tab.id;
+            return (
+              <TouchableOpacity
+                key={tab.id}
+                activeOpacity={0.8}
+                onPress={() => handleTabPress(tab.id)}
+                style={[styles.tabItem, isActive && styles.tabItemActive]}
+              >
+                <Text style={[styles.tabText, isActive && styles.tabTextActive]}>
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </View>
     </View>
   );
@@ -94,9 +96,7 @@ CategoryTabs.displayName = 'CategoryTabs';
 
 const styles = StyleSheet.create({
   stickyHeaderContainer: {
-    backgroundColor: colors.void,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderHairline,
+    backgroundColor: 'transparent',
     paddingTop: Platform.OS === 'web' ? ('max(env(safe-area-inset-top, 0px), 12px)' as any) : 6,
     zIndex: 50,
   },
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    marginBottom: 8,
+    marginBottom: 10,
   },
   logoTitle: {
     fontFamily: typography.fontLogo,
@@ -134,26 +134,37 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  tabsWrapper: {
+    paddingHorizontal: 16,
+    paddingBottom: 10,
+  },
   tabsRow: {
     flexDirection: 'row',
-    paddingHorizontal: 16,
-    gap: 20,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 999,
+    padding: 3,
+    gap: 2,
   },
   tabItem: {
-    paddingVertical: 8,
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 7,
+    borderRadius: 999,
   },
   tabItemActive: {
-    borderBottomColor: colors.accent,
+    backgroundColor: colors.surfaceElevated,
   },
   tabText: {
-    fontFamily: typography.fontBold,
-    fontSize: 13,
+    fontFamily: typography.fontMedium,
+    fontSize: 12,
     color: colors.textMuted,
     includeFontPadding: false,
   },
   tabTextActive: {
+    fontFamily: typography.fontBold,
     color: colors.textPrimary,
   },
 });

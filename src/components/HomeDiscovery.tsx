@@ -8,6 +8,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as Haptics from '../utils/haptics';
@@ -21,11 +22,16 @@ import { optimizeTmdbImageUrl } from '../utils/imageUrl';
 import {
   fetchHomeDiscovery,
   getCachedDiscovery,
+  getPersistedDiscovery,
   HomeDiscoveryData,
 } from '../services/api/tmdbDiscovery';
 
-function selectDailyPick(candidates: MediaItem[], excludeId?: string): MediaItem | undefined {
-  if (!candidates.length) return undefined;
+function selectDailyPicks(
+  candidates: MediaItem[],
+  excludeId?: string,
+  maxCount = 5
+): MediaItem[] {
+  if (!candidates.length) return [];
   const seen = new Set<string>();
   const unique = candidates.filter((item) => {
     if (!item?.id || seen.has(item.id)) return false;
@@ -43,10 +49,14 @@ function selectDailyPick(candidates: MediaItem[], excludeId?: string): MediaItem
   const rated =
     acclaimed.length > 0
       ? acclaimed
-      : [...poolSource].sort((a, b) => (b.tmdbRating || 0) - (a.tmdbRating || 0)).slice(0, 6);
+      : [...poolSource].sort((a, b) => (b.tmdbRating || 0) - (a.tmdbRating || 0)).slice(0, 8);
+
+  if (rated.length === 0) return poolSource.slice(0, maxCount);
 
   const daySeed = Math.floor(Date.now() / 86_400_000);
-  return rated[daySeed % rated.length] || poolSource[0];
+  const start = daySeed % rated.length;
+  const rotated = [...rated.slice(start), ...rated.slice(0, start)];
+  return rotated.slice(0, maxCount);
 }
 
 interface HomeDiscoveryProps {
@@ -75,14 +85,24 @@ export const HomeDiscovery: React.FC<HomeDiscoveryProps> = memo(({
 
   const [data, setData] = useState<HomeDiscoveryData | null>(() => getCachedDiscovery(region));
   const [isLoading, setIsLoading] = useState<boolean>(!data);
+  const [pickIndex, setPickIndex] = useState(0);
+  const hasDataRef = React.useRef(Boolean(data));
 
   const loadDiscovery = useCallback(
     async (forceRefresh = false) => {
       try {
         if (forceRefresh) {
           setIsLoading(true);
+        } else if (!hasDataRef.current) {
+          const persisted = await getPersistedDiscovery(region);
+          if (persisted) {
+            hasDataRef.current = true;
+            setData(persisted);
+            setIsLoading(false);
+          }
         }
         const result = await fetchHomeDiscovery({ region, forceRefresh });
+        hasDataRef.current = true;
         setData(result);
       } catch (err) {
         console.warn('Failed to load home discovery:', err);
@@ -96,6 +116,28 @@ export const HomeDiscovery: React.FC<HomeDiscoveryProps> = memo(({
   useEffect(() => {
     loadDiscovery();
   }, [loadDiscovery]);
+
+  const nextPickUrl = React.useMemo(() => {
+    if (!data) return '';
+    const pool =
+      category === 'movies'
+        ? data.popularMovies
+        : category === 'tv'
+        ? data.topRatedSeries
+        : category === 'anime'
+        ? data.trendingAnime
+        : [...data.topRatedSeries.slice(0, 8), ...data.popularMovies.slice(0, 8)];
+    const picks = selectDailyPicks(pool, data.top10Today[0]?.id);
+    if (picks.length <= 1) return '';
+    const nextItem = picks[(pickIndex + 1) % picks.length];
+    return optimizeTmdbImageUrl(nextItem?.backdropPath || nextItem?.posterPath, 'w780') || '';
+  }, [data, category, pickIndex]);
+
+  useEffect(() => {
+    if (nextPickUrl) {
+      Image.prefetch(nextPickUrl).catch(() => {});
+    }
+  }, [nextPickUrl]);
 
   const handleSelectTitle = useCallback(
     (item: MediaItem) => {
@@ -143,32 +185,100 @@ export const HomeDiscovery: React.FC<HomeDiscoveryProps> = memo(({
       : top10Today;
 
   const leadTop10Id = activeTop10Items[0]?.id;
-  const featuredPick =
+  const dailyPicks =
     category === 'movies'
-      ? selectDailyPick([...popularMovies, ...upcomingReleases], leadTop10Id)
+      ? selectDailyPicks([...popularMovies, ...upcomingReleases], leadTop10Id)
       : category === 'tv'
-      ? selectDailyPick(
+      ? selectDailyPicks(
           [...topRatedSeries, ...trendingToday.filter((m) => m.type === 'tv')],
           leadTop10Id
         )
       : category === 'anime'
-      ? selectDailyPick(trendingAnime, leadTop10Id)
-      : selectDailyPick(
+      ? selectDailyPicks(trendingAnime, leadTop10Id)
+      : selectDailyPicks(
           [...topRatedSeries.slice(0, 8), ...popularMovies.slice(0, 8), ...trendingToday],
           leadTop10Id
         );
 
+  const activePickIndex = dailyPicks.length > 0 ? pickIndex % dailyPicks.length : 0;
+  const featuredPick = dailyPicks[activePickIndex];
+
   const pickBackdrop = optimizeTmdbImageUrl(
     featuredPick?.backdropPath || featuredPick?.posterPath,
-    'w500'
+    'w780'
   );
 
   return (
     <View style={styles.container}>
-      {/* 1. Personal Shelf Slot (Release Radar, Continue Watching) */}
+      {/* 1. Editorial Hero Spotlight (Daily Pick) */}
+      {featuredPick && (
+        <TouchableOpacity
+          style={[styles.heroCard, { height: isDesktop ? 280 : 204 }]}
+          activeOpacity={0.88}
+          onPress={() => handleSelectTitle(featuredPick)}
+        >
+          <Image
+            source={{ uri: pickBackdrop }}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            transition={200}
+            cachePolicy="memory-disk"
+          />
+          <LinearGradient
+            colors={['rgba(9, 9, 12, 0.14)', 'rgba(9, 9, 12, 0.48)', 'rgba(9, 9, 12, 0.96)']}
+            locations={[0, 0.45, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={styles.heroTopRow}>
+            <View style={styles.heroBadge}>
+              <View style={styles.heroBadgeDot} />
+              <Text style={styles.heroBadgeText}>DAILY PICK</Text>
+            </View>
+            {dailyPicks.length > 1 && (
+              <TouchableOpacity
+                style={styles.heroSwitchPill}
+                activeOpacity={0.75}
+                onPress={(e) => {
+                  e.stopPropagation();
+                  Haptics.selectionAsync();
+                  setPickIndex((prev) => (prev + 1) % dailyPicks.length);
+                }}
+                accessibilityLabel="Next daily pick"
+              >
+                <Text style={styles.heroSwitchText}>
+                  {activePickIndex + 1}/{dailyPicks.length}
+                </Text>
+                <Ionicons name="shuffle-outline" size={12} color={colors.textPrimary} />
+              </TouchableOpacity>
+            )}
+          </View>
+          <View style={styles.heroBottom}>
+            <View style={styles.heroTextCol}>
+              <Text style={styles.heroTitle} numberOfLines={1}>
+                {featuredPick.title}
+              </Text>
+              <Text style={styles.heroMeta} numberOfLines={1}>
+                {featuredPick.releaseYear}
+                {featuredPick.genres?.[0] ? ` · ${featuredPick.genres[0]}` : ''}
+                {featuredPick.tmdbRating ? ` · ★ ${featuredPick.tmdbRating.toFixed(1)}` : ''}
+              </Text>
+              {featuredPick.overview ? (
+                <Text style={styles.heroOverview} numberOfLines={2}>
+                  {featuredPick.overview}
+                </Text>
+              ) : null}
+            </View>
+            <View style={styles.heroArrowBtn}>
+              <Ionicons name="arrow-forward" size={15} color={colors.textPrimary} />
+            </View>
+          </View>
+        </TouchableOpacity>
+      )}
+
+      {/* 2. Personal Shelf Slot (Release Radar, Up Next Queue) */}
       {children}
 
-      {/* 2. Unified Top 10 Charts (Global / Regional + Streaming Platforms) */}
+      {/* 3. Unified Top 10 Charts (Global / Regional + Streaming Platforms) */}
       <Top10Shelf
         items={activeTop10Items}
         category={category}
@@ -176,36 +286,7 @@ export const HomeDiscovery: React.FC<HomeDiscoveryProps> = memo(({
         onSelectTitle={handleSelectTitle}
       />
 
-      {/* 3. Compact Today's Pick Card (below Top 10 Charts) */}
-      {featuredPick && (
-        <TouchableOpacity
-          style={styles.featuredCard}
-          activeOpacity={0.85}
-          onPress={() => handleSelectTitle(featuredPick)}
-        >
-          <Image
-            source={{ uri: pickBackdrop }}
-            style={styles.featuredThumb}
-            contentFit="cover"
-            transition={150}
-            cachePolicy="memory-disk"
-          />
-          <View style={styles.featuredInfo}>
-            <Text style={styles.featuredKicker}>TODAY&apos;S PICK</Text>
-            <Text style={styles.featuredTitle} numberOfLines={1}>
-              {featuredPick.title}
-            </Text>
-            <Text style={styles.featuredMeta} numberOfLines={1}>
-              {featuredPick.releaseYear}
-              {featuredPick.genres?.[0] ? ` · ${featuredPick.genres[0]}` : ''}
-              {featuredPick.tmdbRating ? ` · ★ ${featuredPick.tmdbRating.toFixed(1)}` : ''}
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
-        </TouchableOpacity>
-      )}
-
-      {/* 3b. Personal Shelf Slot Below Top 10 (More like...) */}
+      {/* 4. Personal Shelf Slot Below Top 10 (More like...) */}
       {afterTop10}
     </View>
   );
@@ -216,49 +297,101 @@ HomeDiscovery.displayName = 'HomeDiscovery';
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingTop: 10,
+    paddingTop: 6,
   },
-  featuredCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  heroCard: {
     marginHorizontal: 16,
     marginBottom: 22,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    borderRadius: 16,
+    overflow: 'hidden',
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 10,
-    gap: 10,
+    justifyContent: 'space-between',
+    padding: 14,
   },
-  featuredThumb: {
-    width: 64,
-    height: 40,
-    borderRadius: 4,
-    backgroundColor: colors.surfaceElevated,
+  heroTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
-  featuredInfo: {
-    flex: 1,
-    justifyContent: 'center',
+  heroBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(9, 9, 12, 0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    gap: 6,
   },
-  featuredKicker: {
+  heroBadgeDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.brandAccent,
+  },
+  heroBadgeText: {
     fontFamily: typography.fontBold,
-    fontSize: 8.5,
-    color: colors.accent,
-    letterSpacing: 1.0,
-    marginBottom: 1,
+    fontSize: 9.5,
+    color: colors.textPrimary,
+    letterSpacing: 1,
     includeFontPadding: false,
   },
-  featuredTitle: {
+  heroSwitchPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(9, 9, 12, 0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    gap: 5,
+  },
+  heroSwitchText: {
     fontFamily: typography.fontBold,
-    fontSize: 13.5,
+    fontSize: 10,
+    color: colors.textSecondary,
+    includeFontPadding: false,
+  },
+  heroBottom: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 12,
+  },
+  heroTextCol: {
+    flex: 1,
+  },
+  heroTitle: {
+    fontFamily: typography.fontBold,
+    fontSize: 19,
+    letterSpacing: -0.3,
     color: colors.textPrimary,
     includeFontPadding: false,
   },
-  featuredMeta: {
-    fontFamily: typography.fontBody,
-    fontSize: 10.5,
+  heroMeta: {
+    fontFamily: typography.fontMedium,
+    fontSize: 11.5,
     color: colors.textSecondary,
-    marginTop: 1,
+    marginTop: 3,
+  },
+  heroOverview: {
+    fontFamily: typography.fontBody,
+    fontSize: 11.5,
+    color: colors.textMuted,
+    lineHeight: 15.5,
+    marginTop: 5,
+  },
+  heroArrowBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

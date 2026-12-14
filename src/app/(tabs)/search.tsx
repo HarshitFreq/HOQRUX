@@ -1088,7 +1088,7 @@ const styles = StyleSheet.create({
   searchGridContent: {
     paddingHorizontal: 16,
     paddingTop: 12,
-    paddingBottom: Platform.OS === 'web' ? 84 : 24,
+    paddingBottom: 96,
   },
   gridContentDesktop: {
     paddingBottom: 96,
@@ -1128,7 +1128,7 @@ const styles = StyleSheet.create({
   catalogueGridContent: {
     paddingHorizontal: 16,
     paddingTop: 14,
-    paddingBottom: Platform.OS === 'web' ? 84 : 24,
+    paddingBottom: 96,
   },
   skeletonGrid: {
     flexDirection: 'row',

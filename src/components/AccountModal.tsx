@@ -125,7 +125,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ visible, onClose }) 
       /iPhone|iPad|iPod/i.test(navigator.userAgent || ''));
 
   return (
-    <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
+    <Modal visible={visible} animationType="fade" transparent={true} onRequestClose={onClose}>
       <KeyboardAvoidingView
         style={styles.modalOverlay}
         behavior={isIOS ? 'padding' : undefined}
@@ -327,14 +327,19 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(5, 5, 7, 0.85)',
-    justifyContent: 'flex-end',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
   },
   modalContent: {
-    backgroundColor: '#09090E',
-    borderTopWidth: 1,
-    borderColor: '#22222E',
-    maxHeight: '90%',
-    paddingBottom: Platform.OS === 'ios' ? 36 : 24,
+    width: '100%',
+    maxWidth: 420,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 18,
+    maxHeight: '85%',
+    paddingBottom: 20,
   },
   headerRow: {
     flexDirection: 'row',
